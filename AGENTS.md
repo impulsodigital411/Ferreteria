@@ -26,6 +26,7 @@ git config --global --add safe.directory '//192.168.1.60/datos/CodigosYFuncional
 - Usuarios (ambos `@'127.0.0.1'`, sin acceso a otras bases):
   - `ferreteria_app`: solo `SELECT, INSERT, UPDATE, DELETE`. Lo usa la app en runtime. Su password vive en `/home/dogo/ferreteria-mya.env` (600, fuera del repo).
   - `ferreteria_dev`: `SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX`. Lo usan los agentes para ver tablas y migrar. Password temporal en `docs/db/acceso-temporal.md`.
+  - Individuales: `jesus`, `carlos`, `bruno` y `dogo`, con los mismos permisos sobre `ferreteria_mya.*`. Cada programador usa el suyo en HeidiSQL; el usuario SSH del tunel sigue siendo `dogo`.
 - Acceso desde afuera: **SSH/Tailscale**, nunca MySQL por Cloudflare. Ver `docs/db/README.md`.
 - Esquema fuente de verdad: `database/schema.sql`. Tablas y columnas en español. Para cambios usar `CREATE TABLE IF NOT EXISTS` o `ALTER TABLE`; no `DROP` sobre tablas con datos. Registrar cada migración en `_migraciones`.
 - Hardening pendiente: el repo es público y la password temporal está en él. En una sesión futura se debe crear un plan `.md` de seguridad/privacidad y sacar `acceso-temporal.md` del repo.

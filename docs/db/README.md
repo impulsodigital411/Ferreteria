@@ -10,6 +10,7 @@ MariaDB 10.4 en `dogoantix`. Base del proyecto: **solo** `ferreteria_mya`. No co
 | Puerto MySQL | `3306` |
 | Base | `ferreteria_mya` |
 | Usuario para agentes | `ferreteria_dev` (password en `acceso-temporal.md`) |
+| Usuarios individuales | `jesus`, `carlos`, `bruno`, `dogo` (passwords en `acceso-temporal.md`) |
 | Usuario de la app | `ferreteria_app` (password en `/home/dogo/ferreteria-mya.env`, fuera del repo) |
 
 Usar siempre `-h 127.0.0.1`. El archivo `mysql.sock` local esta viejo y sin `-h` MariaDB responde error 2002; por TCP funciona. No reiniciar MySQL por esto: habria que tocar los servicios de otras apps.
