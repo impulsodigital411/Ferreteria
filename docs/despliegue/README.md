@@ -23,7 +23,17 @@ curl -s http://127.0.0.1:8082/api/health.php
 ss -ltnp | grep 8082
 ```
 
-`api/health.php` responde `{"ok":true,"base":"ferreteria_mya"}` cuando la app se conecta con `ferreteria_app`.
+`api/health.php` responde `{"ok":true,"base":"ferreteria_mya","version":"0.0.00"}` cuando la app se conecta con `ferreteria_app`. El campo `version` sale del archivo `VERSION` del repo; la version inicial es `0.0.00` y sube de a un paso en cada merge avisado a `main`.
+
+## Actualizacion desde main
+
+El servo se actualiza bajo demanda, no con cron:
+
+```sh
+ssh -o BatchMode=yes dogo@192.168.1.60 '/home/dogo/bin/actualizar-ferreteria.sh main'
+```
+
+El script hace `fetch`, guarda un parche de los cambios locales, fuerza `reset --hard` a `origin/main` y aplica las migraciones pendientes de `database/migraciones/`. No reinicia la app ni el tunel: PHP relee los archivos en cada request. Reglas y frase de activacion en `docs/actualizacion/README.md`.
 
 ## Base de datos
 

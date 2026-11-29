@@ -16,7 +16,9 @@ try {
         array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION)
     );
     $fila = $pdo->query('SELECT DATABASE() AS base')->fetch(PDO::FETCH_ASSOC);
-    echo json_encode(array('ok' => true, 'base' => $fila['base']));
+    $archivoVersion = dirname(__DIR__) . '/VERSION';
+    $version = is_file($archivoVersion) ? trim(file_get_contents($archivoVersion)) : '0.0.00';
+    echo json_encode(array('ok' => true, 'base' => $fila['base'], 'version' => $version));
 } catch (Throwable $e) {
     http_response_code(500);
     echo json_encode(array('ok' => false, 'error' => 'No se pudo conectar a la base del proyecto'));

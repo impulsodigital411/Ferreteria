@@ -64,11 +64,15 @@ El esquema fuente de verdad es `database/schema.sql` del repo. Para aplicarlo:
 /opt/lampp/bin/mysql -h 127.0.0.1 -u ferreteria_dev -p ferreteria_mya < database/schema.sql
 ```
 
+Ademas del esquema base, los cambios se entregan en `database/migraciones/NNN_descripcion.sql`. El script `/home/dogo/bin/actualizar-ferreteria.sh` aplica las que falten y las registra en `_migraciones`, una sola vez cada una. Detalles en `docs/actualizacion/README.md`.
+
 Reglas:
 
 - Usar `CREATE TABLE IF NOT EXISTS` y `ALTER TABLE`; no `DROP TABLE` sobre datos.
 - Tablas y columnas en español.
-- Despues de cada migracion, registrar el nombre del cambio en `_migraciones`.
+- Cada migracion lleva numero correlativo (`001`, `002`, ...). No reescribir una ya aplicada: agregar una nueva.
+- Despues de cada migracion, registrar el nombre del cambio en `_migraciones` (lo hace el script automaticamente).
+- Si creas tablas a mano en HeidiSQL, agrega el mismo SQL como migracion y pushealo; si no, el cambio no se replica en el servo.
 - La app en runtime usa `ferreteria_app`, que NO puede crear tablas.
 
 ## Permisos
