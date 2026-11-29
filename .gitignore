@@ -12,3 +12,6 @@ Thumbs.db
 *~
 .idea/
 .vscode/
+
+# Contexto operativo local del servidor (no se pushea)
+contexto-nueva-app.md
