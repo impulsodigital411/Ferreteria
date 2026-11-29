@@ -13,11 +13,11 @@ if ($path === false || (strpos($path, $root . DIRECTORY_SEPARATOR) !== 0 && $pat
 
 $rel = str_replace('\\', '/', ltrim(substr($path, strlen($root)), '/'));
 $primero = explode('/', $rel)[0];
-$bloqueados = array('.git', 'app', 'database', 'docs', 'scripts', 'tests');
+$bloqueados = array('.git', 'app', 'database', 'docs', 'knowledge', 'plans', 'scripts', 'tests');
+$bloqueadosArchivos = array('contexto-nueva-app.md', 'whoiam.md', 'ROUTER.md', 'PROTOCOLO-DOCUMENTACION.md');
 $oculto = preg_match('/(^|\/)\.[^\/]+/', $rel) === 1;
-$contextoLocal = $rel === 'contexto-nueva-app.md';
 
-if ($rel !== '' && ($oculto || $contextoLocal || in_array($primero, $bloqueados, true))) {
+if ($rel !== '' && ($oculto || in_array($rel, $bloqueadosArchivos, true) || in_array($primero, $bloqueados, true))) {
     http_response_code(404);
     return true;
 }

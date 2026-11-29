@@ -1,6 +1,30 @@
 # Reglas para agentes - Ferreteria MyA
 
-Leer antes de trabajar: `README.md`, `contexto-nueva-app.md` (contexto operativo local, no versionado), `docs/db/README.md`, `docs/despliegue/README.md`, `docs/tuneles/README.md` y `docs/actualizacion/README.md`.
+Arranque obligatorio, en este orden: `AGENTS.md` (este archivo), `PROTOCOLO-DOCUMENTACION.md`, `ROUTER.md`, `whoiam.md`, `knowledge/index.md` y `knowledge/glosario.md`. Nada más hasta detectar el scope; después scorear `knowledge/manifest.json` (top-3, ~6k tokens). El router decide la ruta directa y las desambigüaciones.
+
+Documentación operativa, según el dominio: `contexto-nueva-app.md` (contexto operativo local, no versionado), `docs/db/README.md`, `docs/despliegue/README.md`, `docs/tuneles/README.md`, `docs/actualizacion/README.md` y `knowledge/modulos/README.md` para preguntas de pantallas. Cerrar toda tarea con `knowledge/reglas/25-mantener-el-enrutamiento.md`; si se
+tocó un módulo, con `knowledge/reglas/26-sincronizar-modulos.md`; y si el usuario
+dijo una palabra nueva y la asoció con la página, con
+`knowledge/reglas/27-glosario-vivo.md` en la misma sesión.
+
+## Identidad del dev — `whoiam.md`
+
+`whoiam.md` está en la raíz, se crea vacío y **no se versiona** (`.gitignore`).
+Cada dev escribe una sola línea con su nombre: `jesus`, `carlos`, `bruno` o `dogo`.
+
+| Nombre | Contexto que habilita |
+|---|---|
+| `jesus` | Usuario DB individual `jesus` (`@'127.0.0.1'`) sobre `ferreteria_mya.*` |
+| `carlos` | Usuario DB individual `carlos` (`@'127.0.0.1'`) sobre `ferreteria_mya.*` |
+| `bruno` | Usuario DB individual `bruno` (`@'127.0.0.1'`) sobre `ferreteria_mya.*` |
+| `dogo` | Usuario DB individual `dogo` y usuario SSH del túnel |
+
+- Las passwords están en `docs/db/acceso-temporal.md`; no se repiten acá.
+- Todos tienen `SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX` sobre
+  `ferreteria_mya.*`: el archivo no otorga permisos nuevos.
+- No cambia el autor de commits (`DOGO`) ni la cuenta de pusheo.
+- Si está vacío o contiene otro valor, preguntar antes de continuar. Si el pedido
+  nombra a una persona, ese nombre manda sobre el archivo.
 
 ## Git y cuenta de pusheo
 
@@ -26,7 +50,7 @@ git config --global --add safe.directory '//192.168.1.60/datos/CodigosYFuncional
 Detalle completo en `docs/actualizacion/README.md`. Resumen:
 
 - El túnel Cloudflare publica **siempre `main`**, nunca otras ramas.
-- Versión en `VERSION`: arranca en `0.0.00` y sube de a un paso (`0.0.01`, `0.0.02`, ...). La expone `api/health.php`.
+- Versión en `VERSION`: arranca en `0.0.00` y sube de a un paso (`0.0.01`, `0.0.02`, ...). La expone `api/health.php`. El número del sidebar (`index.html:114`) se lee desde `/VERSION` (`app.js:729`): no se edita a mano.
 - Si el usuario avisa *"hay merge en main"* o *"hay una actualización nueva"*: subir `VERSION` en un commit a `main`, ejecutar en el antiX `~/bin/actualizar-ferreteria.sh main`, verificar SHA + versión + URL pública y responder con esos datos.
 - Si dice *"Pushea a la main y actualiza cloudflare"*: pushear los commits pendientes de `main`, actualizar el servo y verificar. No subir versión si no se avisó un merge.
 - No reiniciar el túnel si ya sirve la versión nueva. Solo reiniciar si está caído o sirve contenido viejo; la URL cambia al reiniciar.

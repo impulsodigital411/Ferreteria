@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "entradas": [
+    {
+      "id": "identidad/dev",
+      "alcance": "sistema",
+      "scope": ["whoiam.md", "AGENTS.md"],
+      "keywords": ["whoiam", "quien soy", "quién soy", "mi nombre", "identidad", "dev", "jesus", "carlos", "bruno", "dogo"],
+      "entra_con": ["whoiam.md", "AGENTS.md"]
+    },
+    {
+      "id": "vocabulario/glosario",
+      "alcance": "sistema",
+      "scope": ["knowledge/glosario.md", "index.html", "app.js"],
+      "keywords": ["glosario", "vocabulario", "qué quiere decir", "que quiere decir", "significa", "palabra", "palabra del usuario", "asociar palabra", "glosario vivo", "decir una palabra"],
+      "entra_con": ["knowledge/glosario.md", "knowledge/reglas/27-glosario-vivo.md"]
+    },
+    {
+      "id": "frontend/global",
+      "alcance": "visual",
+      "scope": ["index.html", "styles.css", "app.js"],
+      "keywords": ["front", "frontend", "css", "estilo", "layout", "pantalla", "visual", "ui", "se ve mal", "version ui"],
+      "entra_con": ["knowledge/frontend/rules.md", "index.html", "app.js"]
+    },
+    {
+      "id": "modulos/indice",
+      "alcance": "sistema",
+      "scope": ["index.html:62-106"],
+      "keywords": ["modulo", "módulo", "sidebar", "menu", "menú", "pagina", "página", "navegacion", "seccion", "sección", "carpeta"],
+      "entra_con": ["knowledge/modulos/README.md", "knowledge/modulos/AGENT-BASE.md"]
+    },
+    {
+      "id": "modulos/dashboard",
+      "alcance": "visual",
+      "scope": ["index.html:63", "index.html:159-191", "app.js:349-364"],
+      "keywords": ["dashboard", "resumen", "indicador", "kpi", "inicio", "ventas de hoy", "stock bajo"],
+      "entra_con": ["knowledge/modulos/dashboard/README.md", "knowledge/modulos/dashboard/Bloques/indicadores.md", "knowledge/modulos/dashboard/Bloques/actividad.md"]
+    },
+    {
+      "id": "modulos/productos",
+      "alcance": "visual",
+      "scope": ["index.html:193-213", "app.js:367-417"],
+      "keywords": ["producto", "productos", "inventario", "stock", "precio", "costo", "codigo de barras", "código de barras", "barcode", "reposicion", "reposición"],
+      "entra_con": ["knowledge/modulos/productos/README.md", "knowledge/modulos/productos/Bloques/listado.md", "knowledge/modulos/productos/Bloques/alta-y-edicion.md"]
+    },
+    {
+      "id": "modulos/categorias",
+      "alcance": "visual",
+      "scope": ["index.html:215-233", "app.js:420-431"],
+      "keywords": ["categoria", "categoría", "rubro", "familia", "agrupar"],
+      "entra_con": ["knowledge/modulos/categorias/README.md", "knowledge/modulos/categorias/Bloques/listado.md", "knowledge/modulos/categorias/Bloques/alta-y-edicion.md"]
+    },
+    {
+      "id": "modulos/movimientos",
+      "alcance": "visual",
+      "scope": ["index.html:235-261", "app.js:434-456"],
+      "keywords": ["movimiento", "movimientos", "entrada", "salida", "ajuste", "trazabilidad"],
+      "entra_con": ["knowledge/modulos/movimientos/README.md", "knowledge/modulos/movimientos/Bloques/indicadores.md", "knowledge/modulos/movimientos/Bloques/listado.md", "knowledge/modulos/movimientos/Bloques/registro-y-anulacion.md"]
+    },
+    {
+      "id": "modulos/compras",
+      "alcance": "visual",
+      "scope": ["index.html:263-283", "app.js:459-484"],
+      "keywords": ["compra", "compras", "proveedor", "reposicion", "reposición", "egreso"],
+      "entra_con": ["knowledge/modulos/compras/README.md", "knowledge/modulos/compras/Bloques/listado.md", "knowledge/modulos/compras/Bloques/registro-y-anulacion.md"]
+    },
+    {
+      "id": "modulos/ventas",
+      "alcance": "visual",
+      "scope": ["index.html:133-157", "index.html:444-478", "app.js:174-324"],
+      "keywords": ["venta", "ventas", "pos", "carrito", "precio", "anular", "ingresar", "login", "contraseña demo", "vendedor"],
+      "entra_con": ["knowledge/modulos/ventas/README.md", "knowledge/modulos/ventas/Bloques/historial.md", "knowledge/modulos/ventas/Bloques/punto-de-venta.md"]
+    },
+    {
+      "id": "modulos/caja-finanzas",
+      "alcance": "visual",
+      "scope": ["index.html:285-314", "app.js:487-506"],
+      "keywords": ["caja", "finanzas", "contabilidad", "ingreso", "egreso", "saldo", "medio de pago", "movimiento manual"],
+      "entra_con": ["knowledge/modulos/caja-finanzas/README.md", "knowledge/modulos/caja-finanzas/Bloques/indicadores.md", "knowledge/modulos/caja-finanzas/Bloques/listado.md", "knowledge/modulos/caja-finanzas/Bloques/movimiento-manual.md"]
+    },
+    {
+      "id": "modulos/reportes",
+      "alcance": "visual",
+      "scope": ["index.html:316-331", "app.js:599-617"],
+      "keywords": ["reporte", "informe", "rentabilidad", "margen", "ventas por dia", "ventas por día", "periodo", "período", "valor del inventario"],
+      "entra_con": ["knowledge/modulos/reportes/README.md", "knowledge/modulos/reportes/Bloques/periodo-y-resumen.md", "knowledge/modulos/reportes/Bloques/productos-mas-vendidos.md", "knowledge/modulos/reportes/Bloques/ventas-por-medio-de-pago.md", "knowledge/modulos/reportes/Bloques/valor-del-inventario.md", "knowledge/modulos/reportes/Bloques/rentabilidad.md", "knowledge/modulos/reportes/Bloques/stock-bajo-y-agotado.md", "knowledge/modulos/reportes/Bloques/ventas-por-dia.md"]
+    },
+    {
+      "id": "modulos/empleados",
+      "alcance": "visual",
+      "scope": ["index.html:334-371", "app.js:510-547"],
+      "keywords": ["empleado", "personal", "dni", "sector", "puesto", "trabajando ahora"],
+      "entra_con": ["knowledge/modulos/empleados/README.md", "knowledge/modulos/empleados/Bloques/indicadores.md", "knowledge/modulos/empleados/Bloques/trabajando-ahora.md", "knowledge/modulos/empleados/Bloques/listado.md", "knowledge/modulos/empleados/Bloques/alta-y-edicion.md"]
+    },
+    {
+      "id": "modulos/asistencias",
+      "alcance": "visual",
+      "scope": ["index.html:373-411", "index.html:483-485", "app.js:550-595"],
+      "keywords": ["asistencia", "huella", "fingerprint", "entrada", "salida", "horas trabajadas", "sesion", "sesión"],
+      "entra_con": ["knowledge/modulos/asistencias/README.md", "knowledge/modulos/asistencias/Bloques/indicadores.md", "knowledge/modulos/asistencias/Bloques/listado.md", "knowledge/modulos/asistencias/Bloques/resumen-por-empleado.md", "knowledge/modulos/asistencias/Bloques/lector-de-huella.md"]
+    },
+    {
+      "id": "modulos/usuarios",
+      "alcance": "visual",
+      "scope": ["index.html:413-435", "app.js:618-630", "app.js:136"],
+      "keywords": ["usuario", "usuarios", "rol", "administrador", "permisos", "perfil", "contraseña demo"],
+      "entra_con": ["knowledge/modulos/usuarios/README.md", "knowledge/modulos/usuarios/Bloques/perfiles.md", "knowledge/modulos/usuarios/Bloques/listado.md", "knowledge/modulos/usuarios/Bloques/alta-y-edicion.md"]
+    },
+    {
+      "id": "infra/base-de-datos",
+      "alcance": "sistema",
+      "scope": ["docs/db/**", "database/**", "api/health.php"],
+      "keywords": ["db", "base", "database", "mysql", "mariadb", "tabla", "esquema", "schema", "migracion", "migración", "_migraciones", "heidisql", "heidy", "ssh", "tailscale", "3306", "3307", "permisos", "jesus", "carlos", "bruno", "dogo", "ferreteria_dev", "ferreteria_app"],
+      "entra_con": ["docs/db/README.md", "docs/db/acceso-temporal.md"]
+    },
+    {
+      "id": "infra/despliegue",
+      "alcance": "sistema",
+      "scope": ["docs/despliegue/**", "servidor-router.php", "api/health.php"],
+      "keywords": ["servicio", "despliegue", "deploy", "arranque", "reboot", "cron", "8082", "health", "healthcheck", "router", "404", "logs", "pid"],
+      "entra_con": ["docs/despliegue/README.md"]
+    },
+    {
+      "id": "infra/tunel",
+      "alcance": "sistema",
+      "scope": ["docs/tuneles/**"],
+      "keywords": ["tunel", "túnel", "tunnel", "cloudflare", "cloudflared", "url", "trycloudflare", "ferreteriamya", "activar", "desactivar", "tuneles", "publicar"],
+      "entra_con": ["docs/tuneles/README.md"]
+    },
+    {
+      "id": "flujo/actualizacion",
+      "alcance": "sistema",
+      "scope": ["docs/actualizacion/**", "VERSION"],
+      "keywords": ["push", "pushear", "merge", "rama", "branch", "main", "dogo", "actualizar", "actualizacion", "actualización", "version", "versión", "0.0.00", "backup", "reset", "fetch", "script", "cloudflare actualizado"],
+      "entra_con": ["docs/actualizacion/README.md", "VERSION"]
+    },
+    {
+      "id": "reglas/transversales",
+      "alcance": "sistema",
+      "scope": ["knowledge/reglas/**", "ROUTER.md", "PROTOCOLO-DOCUMENTACION.md"],
+      "keywords": ["protocolo", "documentacion", "documentación", "enrutamiento", "reglas", "cierre", "plan", "escalones", "doc primero", "sincronizar modulo", "sincronizar módulo", "estado actual", "proximas actualizaciones", "próximas actualizaciones", "filosofia", "filosofía", "bloque tocado", "glosario vivo", "palabra nueva"],
+      "entra_con": ["knowledge/reglas/22-documentacion-primero.md", "knowledge/reglas/23-escalones-de-ejecucion.md", "knowledge/reglas/25-mantener-el-enrutamiento.md", "knowledge/reglas/26-sincronizar-modulos.md", "knowledge/reglas/27-glosario-vivo.md"]
+    }
+  ]
+}

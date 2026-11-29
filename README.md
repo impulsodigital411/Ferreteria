@@ -45,10 +45,13 @@ El vendedor accede a ventas y a la consulta del inventario, sin precios de costo
 ## Accesos de demostración
 Administrador:
 - Usuario: admin
-- Contraseña: admin123
+- Contraseña: xjbhoeyp8k
 
 Vendedor:
 - Usuario: vendedor
-- Contraseña: vendedor123
+- Contraseña: 1fmab8n5ow
+
+Fuente de verdad: `app.js:43-44`. Son credenciales ficticias locales, no accesos
+a la base `ferreteria_mya`.
 
 Los usuarios creados en la demo también pueden iniciar sesión con su contraseña local.

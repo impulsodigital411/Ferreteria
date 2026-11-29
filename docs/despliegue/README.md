@@ -23,7 +23,7 @@ curl -s http://127.0.0.1:8082/api/health.php
 ss -ltnp | grep 8082
 ```
 
-`api/health.php` responde `{"ok":true,"base":"ferreteria_mya","version":"0.0.00"}` cuando la app se conecta con `ferreteria_app`. El campo `version` sale del archivo `VERSION` del repo; la version inicial es `0.0.00` y sube de a un paso en cada merge avisado a `main`.
+`api/health.php` responde `{"ok":true,"base":"ferreteria_mya","version":"0.0.02"}` cuando la app se conecta con `ferreteria_app`. El campo `version` sale del archivo `VERSION` del repo; empezó en `0.0.00` y sube de a un paso en cada merge avisado a `main`.
 
 ## Actualizacion desde main
 

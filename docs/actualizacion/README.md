@@ -5,7 +5,7 @@
 - El túnel Cloudflare (`ferreteriamya`) publica **solo `main`**. Las ramas de los devs no se ven en la URL pública hasta que un dev haga merge a `main`.
 - El agente **no hace merges**. Los merges los hacen los devs cuando lo ven necesario.
 - La cuenta de GitHub no es fija: puede ser `DogoVera` u otra. Siempre ejecutar `gh auth status`, usar la cuenta activa e informarla. Si no tiene permiso de escritura, frenar y avisar.
-- Versión: archivo `VERSION`, empieza en `0.0.00` y sube de a un paso: `0.0.01`, `0.0.02`, ... Se expone en `api/health.php` como `version`.
+- Versión: archivo `VERSION`, empieza en `0.0.00` y sube de a un paso: `0.0.01`, `0.0.02`, ... Se expone en `api/health.php` como `version`. La UI también la lee desde `/VERSION`; no hay número fijo en `index.html`.
 
 ## Frase: "hay merge en main" / "hay una actualización nueva"
 

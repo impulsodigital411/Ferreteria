@@ -15,3 +15,6 @@ Thumbs.db
 
 # Contexto operativo local del servidor (no se pushea)
 contexto-nueva-app.md
+
+# Identidad local del dev: cada persona escribe su nombre aca
+whoiam.md

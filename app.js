@@ -724,3 +724,9 @@ $("#newPurchaseBtn").addEventListener("click",addPurchase);$("#newAccountingBtn"
  $("#resetDemo").addEventListener("click",()=>{if(!isAdmin())return;if(confirm("¿Restablecer todos los datos de demostración?")){state=seedState();cart=[];save();if(!state.users.some(u=>u.id===currentUser.id&&u.status==="Activo")){logout()}else{const u=state.users.find(x=>x.id===currentUser.id);currentUser={id:u.id,username:u.username,name:u.name,role:u.role};$("#sidebarUser").textContent=u.name}renderAll();if(currentUser)showSection("ventas");notify("Datos de demostración restablecidos")}});
 
 renderCart();
+
+/* Version de main: unica fuente de verdad en /VERSION. */
+fetch("/VERSION", {cache:"no-store"})
+  .then(r => r.ok ? r.text() : Promise.reject())
+  .then(v => { $("#appVersion").textContent = "v" + v.trim(); })
+  .catch(() => {});
