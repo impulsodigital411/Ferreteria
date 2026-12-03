@@ -18,3 +18,5 @@ En este proyecto además:
   en el servo; actualizar desde `main` es otra cosa y se hace con el script.
 - Los túneles ajenos no se tocan.
 - `VERSION` se sube solo cuando el usuario avisa un merge en `main`.
+- El merge a `main` requiere pedido explícito del dev; el agente no lo hace por
+  iniciativa propia. Preferir fast-forward y avisar si hay divergencia.

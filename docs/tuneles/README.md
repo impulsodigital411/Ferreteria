@@ -45,7 +45,7 @@ curl -s http://127.0.0.1:8082/api/health.php
 
 El healthcheck devuelve `{"ok":true,"base":"ferreteria_mya","version":"0.0.02"}`. El campo `version` viene del archivo `VERSION` del repo y permite confirmar desde la URL pública qué versión de `main` se está sirviendo.
 
-El túnel publica **solo `main`**. Los devs trabajan en sus ramas y hacen el merge cuando lo ven necesario; el agente no mergea. El flujo completo está en `docs/actualizacion/README.md`.
+El túnel publica **solo `main`**. Los devs trabajan en sus ramas y deciden cuándo integrar; el agente hace el merge solo cuando un dev se lo pide explícitamente. El flujo completo está en `docs/actualizacion/README.md`.
 
 No reiniciar el túnel en cada actualización: la URL cambia al reiniciar. Solo reiniciar si está caído o sirve contenido viejo.
 

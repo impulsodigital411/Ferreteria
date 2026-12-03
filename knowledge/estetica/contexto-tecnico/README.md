@@ -154,7 +154,7 @@ php -S 127.0.0.1:8082 servidor-router.php
 - No se escribe en la base desde el frontend.
 - No se suben secretos al repositorio.
 - No se cambia la identidad de la demo actual en esta etapa.
-- No se mergea a `main`: lo hacen los devs.
+- No se mergea a `main` por iniciativa propia: lo decide el dev; si lo pide explícitamente, el agente hace el merge.
 - Sin emojis en la UI ni en la documentación.
 
 ## 10. Criterios de aceptación

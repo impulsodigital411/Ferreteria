@@ -42,7 +42,7 @@ fila se marca `pendiente de confirmación`.
 | quick tunnel | URL `trycloudflare.com` que cambia al reiniciar. Se lee la última del log. |
 | main | Única rama que publica el túnel. Las ramas de los devs no se ven hasta el merge. |
 | versión | Número en `VERSION`: `0.0.00`, `0.0.01`, ... Lo expone `api/health.php` y lo lee la UI. |
-| merge | Lo hacen los devs. El agente nunca mergea. |
+| merge | Integrar una rama en `main`. El agente no lo hace por iniciativa propia; solo cuando un dev se lo pide explícitamente. |
 | actualizar | Traer `origin/main` al servo con `~/bin/actualizar-ferreteria.sh main`. |
 | migración | Archivo `database/migraciones/NNN_descripcion.sql`; se aplica una sola vez. |
 | `_migraciones` | Tabla donde se registran las migraciones ya aplicadas. |

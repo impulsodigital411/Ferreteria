@@ -24,8 +24,9 @@
    - No tocar los túneles `ssh`, `mariasanta`, `habittracker` ni el túnel de DB
      del ERP. Agregar es sumar una línea, nunca reiniciar los otros.
    - La cuenta de push es la que esté activa en `gh auth status` (puede ser
-     `DogoVera` u otra). Informarla. El agente nunca mergea: los merges los
-     hacen los devs. Push/pull/merge solo con autorización expresa.
+     `DogoVera` u otra). Informarla. El agente no mergea por iniciativa propia;
+     si un dev se lo pide explícitamente, puede hacer el merge y pushear.
+     Push/pull/merge siempre con autorización expresa.
    - `VERSION` es la única fuente de verdad de la versión; la UI la lee desde
      `/VERSION`.
    - Sin emojis en UI ni documentación.

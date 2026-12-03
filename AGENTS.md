@@ -38,7 +38,7 @@ git remote -v
 - Si la cuenta activa no tiene permiso de escritura sobre `impulsodigital411/Ferreteria`, frenar y avisar. No cambiar de cuenta sin pedirlo.
 - El remote es HTTPS: `https://github.com/impulsodigital411/Ferreteria.git`. No guardar tokens en el remote ni en archivos del repo.
 - Autor de commits: `DOGO <dogoverotti@gmail.com>` (config global actual; no cambiar sin pedirlo).
-- **Los merges a `main` los hacen los devs; el agente nunca mergea ramas.** Si un push es rechazado por divergencia, no forzar: avisar para que lo resuelva un dev.
+- **El agente no mergea por iniciativa propia.** Los devs deciden cuándo integrar; si un dev lo instruye explícitamente, el agente puede hacer el merge (preferentemente fast-forward) y pushear a `main`. Si un push es rechazado por divergencia, no forzar: avisar para que lo resuelva un dev.
 - En Windows la unidad `Z:` se ve como UNC. Si git dice `dubious ownership`, agregar la excepción puntual:
 
 ```sh

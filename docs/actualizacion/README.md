@@ -2,8 +2,8 @@
 
 ## Reglas
 
-- El túnel Cloudflare (`ferreteriamya`) publica **solo `main`**. Las ramas de los devs no se ven en la URL pública hasta que un dev haga merge a `main`.
-- El agente **no hace merges**. Los merges los hacen los devs cuando lo ven necesario.
+- El túnel Cloudflare (`ferreteriamya`) publica **solo `main`**. Las ramas de los devs no se ven en la URL pública hasta que se integren a `main`.
+- El agente **no mergea por iniciativa propia**. Los devs deciden cuándo integrar; si un dev se lo pide explícitamente, el agente hace el merge (preferentemente fast-forward) y pushea.
 - La cuenta de GitHub no es fija: puede ser `DogoVera` u otra. Siempre ejecutar `gh auth status`, usar la cuenta activa e informarla. Si no tiene permiso de escritura, frenar y avisar.
 - Versión: archivo `VERSION`, empieza en `0.0.00` y sube de a un paso: `0.0.01`, `0.0.02`, ... Se expone en `api/health.php` como `version`. La UI también la lee desde `/VERSION`; no hay número fijo en `index.html`.
 
@@ -24,7 +24,7 @@ ssh -o BatchMode=yes dogo@192.168.1.60 '/home/dogo/bin/actualizar-ferreteria.sh 
 ## Frase: "Pushea a la main y actualiza cloudflare"
 
 1. `gh auth status` (cuenta activa, puede variar).
-2. Si hay cambios pendientes en `main`: commit y `git push origin main`. Si la rama actual no es `main`, pushear esa rama y avisar que `main` no cambió hasta que un dev haga el merge. **No mergear.**
+2. Si hay cambios pendientes en `main`: commit y `git push origin main`. Si la rama actual no es `main`, el agente puede hacer el merge cuando el dev se lo pide explícitamente; si no lo pidió, pushea esa rama y avisa que `main` no cambió. **Nunca mergear por iniciativa propia.**
 3. Ejecutar el script de actualización y verificar como en los pasos 4 a 6 anteriores.
 4. No subir `VERSION` salvo que también se haya avisado un merge.
 
