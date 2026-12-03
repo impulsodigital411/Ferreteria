@@ -51,6 +51,16 @@ fila se marca `pendiente de confirmación`.
 | health | `api/health.php`: verifica DB y devuelve base + versión. |
 | login | Ingreso a la demo con usuario y contraseña ficticios locales. |
 | whoiam | Archivo local `whoiam.md` con el nombre del dev: `jesus`, `carlos`, `bruno` o `dogo`. |
+| estética / estetica | Carpeta `knowledge/estetica/`: identidad visual, componentes, responsive y arquitectura de frontend del ERP. |
+| paleta | Los cuatro colores oficiales: blanco `#FFFFFF`, negro `#131311`, amarillo `#F9CB05` y rojo `#D91816`. |
+| token | Valor único de color, espacio, radio o sombra definido en `knowledge/estetica/identidad-visual/`; no se usan valores literales. |
+| mobile first | Diseñar primero para 360 px y ampliar a tablet y escritorio, no encoger el escritorio. |
+| responsive | Adaptación de la interfaz a cada tamaño de pantalla; se documenta en `knowledge/estetica/responsive-mobile/`. |
+| breakpoint | Corte de ancho donde cambia la distribución: 640, 768, 1024, 1280 y 1536 px. |
+| PWA | Aplicación web instalable con manifest, service worker e ícono propio; todavía no implementada. |
+| Capacitor / APK | Empaquetado futuro del frontend React como app Android; no se implementa en esta etapa. |
+| shadcn/ui | Componentes de interfaz copiados al repo y adaptados a la paleta; stack objetivo del frontend React. |
+| Tailwind CSS | Framework de estilos del frontend objetivo; solo consume tokens del tema. |
 
 ## Vocabulario de la UI — palabra del usuario → página
 

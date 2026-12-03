@@ -23,6 +23,27 @@
       "entra_con": ["knowledge/frontend/rules.md", "index.html", "app.js"]
     },
     {
+      "id": "frontend/estetica",
+      "alcance": "visual",
+      "scope": ["knowledge/estetica/**"],
+      "keywords": ["estetica", "estética", "identidad visual", "paleta", "color", "colores", "tipografia", "tipografía", "componente", "boton", "botón", "input", "modal", "tabla", "tarjeta", "grafico", "gráfico", "scroll", "scrollbar", "token", "diseno", "diseño", "contraste", "sombra", "radio", "espaciado", "badge"],
+      "entra_con": ["knowledge/estetica/README.md", "knowledge/estetica/identidad-visual/README.md", "knowledge/estetica/componentes/README.md"]
+    },
+    {
+      "id": "frontend/estetica/responsive",
+      "alcance": "visual",
+      "scope": ["knowledge/estetica/responsive-mobile/**", "knowledge/estetica/experiencia-multidispositivo/**", "knowledge/estetica/layout/**"],
+      "keywords": ["responsive", "mobile first", "movil", "móvil", "celular", "breakpoint", "tablet", "escritorio", "pwa", "instalar app", "apk", "capacitor", "pantalla completa", "adaptacion", "adaptación", "dashboard", "layout", "sidebar", "navegacion movil", "navegación móvil"],
+      "entra_con": ["knowledge/estetica/responsive-mobile/README.md", "knowledge/estetica/responsive-mobile/breakpoints-y-distribucion.md", "knowledge/estetica/experiencia-multidispositivo/README.md"]
+    },
+    {
+      "id": "frontend/estetica/contexto",
+      "alcance": "sistema",
+      "scope": ["knowledge/estetica/contexto-tecnico/**", "knowledge/estetica/graficos/**", "knowledge/estetica/filosofia-visual/**", "knowledge/estetica/skills/**"],
+      "keywords": ["react", "shadcn", "tailwind", "vite", "arquitectura frontend", "stack frontend", "recharts", "accesibilidad", "wcag", "agente frontend", "reglas de componentes", "actualizar documentacion estetica"],
+      "entra_con": ["knowledge/estetica/contexto-tecnico/README.md", "knowledge/estetica/filosofia-visual/README.md", "knowledge/estetica/skills/README.md"]
+    },
+    {
       "id": "modulos/indice",
       "alcance": "sistema",
       "scope": ["index.html:62-106"],

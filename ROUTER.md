@@ -60,5 +60,11 @@
 | login, ingresar | `README.md` y `knowledge/modulos/ventas/README.md` | Puerta de entrada de la demo |
 | migración, tabla, esquema, `_migraciones` | `docs/db/README.md` | DB del proyecto, no el código de la UI |
 | glosario, vocabulario, qué quiere decir, significa, palabra del usuario | `knowledge/glosario.md` + `knowledge/reglas/27-glosario-vivo.md` | Palabra del usuario → módulo o bloque de la página |
+| estética, paleta, color, tipografía, botón, componente, diseño visual | `knowledge/estetica/README.md` | Identidad y sistema visual del frontend, no comportamiento de negocio |
+| responsive, mobile first, móvil, celular, breakpoint, tablet | `knowledge/estetica/responsive-mobile/README.md` | Adaptación de pantallas; no es un módulo nuevo |
+| PWA, instalar app, APK, Capacitor, pantalla completa | `knowledge/estetica/experiencia-multidispositivo/pwa-y-capacitor.md` | Estrategia de aplicación móvil; no se implementa APK sin pedido |
+| react, shadcn, tailwind, vite, arquitectura frontend | `knowledge/estetica/contexto-tecnico/README.md` | Stack objetivo; hoy el repo es una demo estática |
+| gráfico, KPI, torta, barra, línea, tooltip, leyenda | `knowledge/estetica/graficos/README.md` | Visualización de datos, no cálculo del reporte |
+| scroll, scrollbar, barra de desplazamiento | `knowledge/estetica/scrolls/README.md` | Comportamiento visual de contenedores |
 
 Si el pedido no matchea ninguna fila: preguntar antes de leer a ciegas.

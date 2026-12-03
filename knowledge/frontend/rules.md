@@ -4,6 +4,8 @@ scope: [index.html, styles.css, app.js]
 
 # Frontend — reglas del dominio
 
+- Identidad visual, componentes, responsive y stack objetivo:
+  `knowledge/estetica/README.md`. Consultarlo antes de tocar estilos.
 - Todo corre en el navegador. Los datos viven en `localStorage` bajo
   `STORAGE_KEY = "impulso_ferreteria_demo_v06"` (`app.js:4`). No hay backend por
   pantalla: `state` se guarda con `save()` (`app.js:66`, `app.js:99`).
