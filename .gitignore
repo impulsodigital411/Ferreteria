@@ -18,3 +18,15 @@ contexto-nueva-app.md
 
 # Identidad local del dev: cada persona escribe su nombre aca
 whoiam.md
+
+# Configuracion privada y artefactos generados
+.env
+.env.*
+!.env.example
+*.env
+*.log
+node_modules/
+dist/
+coverage/
+*.sql.gz
+*.dump

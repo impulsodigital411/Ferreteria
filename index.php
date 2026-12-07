@@ -1,4 +1,9 @@
 <?php
-// El run del servicio espera index.php; la app en si sigue siendo index.html.
+// Entrada temporal: conserva la ruta de inicio del servicio existente.
 header('Content-Type: text/html; charset=utf-8');
-readfile(__DIR__ . '/index.html');
+?>
+<!doctype html>
+<html lang="es-AR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MyA – La Ferretera</title></head>
+<body><main><h1>MyA – La Ferretera</h1><p>Infraestructura inicial. Sistema en preparación.</p></main></body>
+</html>

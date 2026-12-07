@@ -1,57 +1,31 @@
-# Ferretería Impulso — demo funcional
+# MyA – La Ferretera | Impulso
 
-Maqueta demostrativa sobre los archivos existentes (`index.html`, `styles.css`, `app.js`). Abrir `index.html` en el navegador. Los datos ficticios se conservan en `localStorage` y el administrador puede restablecerlos desde la barra superior.
+Base inicial organizada. Sin maqueta, datos ficticios ni módulos de negocio. Fase activa: documentación.
 
-## Menú principal
+- [Contexto para desarrolladores](documentacion/contexto_proyecto.md)
+- [Reglas para agentes](AGENTS.md)
+- [Fase 0: documentación](documentacion/fase_documentacion.md)
+- [Relevamiento funcional](documentacion/relevamiento.md)
+- [Matriz de requerimientos y preguntas técnicas](documentacion/requerimientos.md)
+- [Decisiones de alcance pendientes](documentacion/alcance_preliminar.md)
+- [Infraestructura y conexiones](documentacion/infraestructura.md)
+- [Impact Mapping](documentacion/mapa_impacto.md)
+- [User Story Mapping](documentacion/mapa_historias.md)
+- [Historias de usuario](documentacion/historias_usuario.md)
+- [Roadmap del MVP](documentacion/roadmap.md)
+- [Arquitectura propuesta](documentacion/arquitectura.md)
+- [Modelo conceptual de datos](documentacion/modelo_datos.md)
+- [Plan de pruebas](documentacion/plan_pruebas.md)
 
-### Dashboard
-Resumen general del negocio.
+## Comprobar el puente existente
+En el servidor se conserva el arranque existente y su archivo privado. En una PC, con Tailscale y el túnel SSH hacia MariaDB activos (puerto local 3307), preparar una sola vez `.env.local` copiando `.env.example` y completando las credenciales autorizadas. Ver [infraestructura](documentacion/infraestructura.md). No subir el archivo privado a Git.
 
-### Stock e Inventario
-- Productos
-- Categorías
-- Movimientos de stock
-- Compras
+Desde la raíz, con PHP y PDO MySQL instalados y la configuración privada cargada:
 
-### Contabilidad
-- Ventas
-- Caja / Finanzas
-- Reportes
+```sh
+php -S 127.0.0.1:8082 servidor-router.php
+```
 
-### Personal
-- Empleados
-- Asistencias
+Abrir `http://127.0.0.1:8082/`. Consultar `/api/health.php` para verificar MariaDB y `/VERSION` para verificar la revisión desplegada. En el servidor existente usar su script de arranque, no iniciar otra instancia.
 
-### Administración
-- Usuarios
-
-## Demo funcional
-Ventas es la primera pantalla después del ingreso. Una venta confirmada actualiza stock, genera movimientos de salida e ingreso en caja. Anularla revierte esos efectos y mantiene la trazabilidad.
-
-Las compras pueden incluir varios productos; registrar o modificar una compra actualiza existencias, costos, entradas de stock y egresos en caja. Una compra solo puede anularse si aún queda stock suficiente para revertirla. Los movimientos manuales de stock y caja admiten anulación sin eliminar el historial.
-
-Hay búsquedas, filtros, detalles, altas, ediciones y desactivaciones lógicas en los módulos administrativos. Los reportes incluyen filtro por período.
-
-El módulo Personal incorpora:
-- CRUD de empleados.
-- Sectores y puestos.
-- Estado activo/inactivo.
-- Lector de huella simulado con selección de empleado exclusivamente para la demo.
-- Primera lectura: sesión abierta y entrada. Segunda lectura: salida y horas trabajadas calculadas.
-- Historial, correcciones con motivo, anulaciones, filtros e indicadores por empleado.
-
-El vendedor accede a ventas y a la consulta del inventario, sin precios de costo ni módulos administrativos. El administrador puede crear usuarios con contraseña y permisos según el rol. Las claves son locales y ficticias: no se trata de autenticación de producción.
-
-## Accesos de demostración
-Administrador:
-- Usuario: admin
-- Contraseña: xjbhoeyp8k
-
-Vendedor:
-- Usuario: vendedor
-- Contraseña: 1fmab8n5ow
-
-Fuente de verdad: `app.js:43-44`. Son credenciales ficticias locales, no accesos
-a la base `ferreteria_mya`.
-
-Los usuarios creados en la demo también pueden iniciar sesión con su contraseña local.
+El puente PHP es temporal; Node.js y TypeScript son el rumbo comunicado. Frameworks, arquitectura y migración se documentarán al validar el acuerdo técnico. `VERSION` conserva la revisión previa 0.0.03; no equivale a la versión del futuro MVP. No apto para ventas reales.
