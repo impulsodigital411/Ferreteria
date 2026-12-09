@@ -1,27 +1,55 @@
-# Decisiones de alcance pendientes
+# Alcance y acuerdos
 
-Revisión 07/12/2026. Las decisiones confirmadas están en [relevamiento](relevamiento.md) y [requerimientos](requerimientos.md). Las propuestas de Nahuel del 5/12 y las anteriores no se convierten en requisitos aprobados sin ratificación. El usuario comunicó que hubo acuerdos de reunión, pero no se recibió su detalle completo.
+Acuerdos consolidados al 09/12/2026. Se conservan los IDs D-01 a D-15 para su trazabilidad con el [relevamiento funcional](relevamiento.md) y la [matriz de requerimientos](requerimientos.md).
 
-| ID | Tema | Base original / propuesta y decisión necesaria |
+## Acuerdos aprobados
+
+| ID | Tema | Alcance aprobado |
 |---|---|---|
-| D-01 | MVP y ARCA | Original: ventas reales antes de Año Nuevo con facturación resuelta. Propuesta: presentación 02/01/2027, software 0.0.1, sin emitir facturas, preparación ARCA separada. Confirmar fecha, tipo de entrega y circuito fiscal válido. VERSION 0.0.03 es la revisión anterior, no la versión documental ni el MVP futuro. |
-| D-02 | Roles | Original: permisos individuales. Propuesta: Administrador/Vendedor, permisos configurables por rol, costos y márgenes exclusivos del administrador. Confirmar matriz de roles y acciones, incluida autorización de caja/anulación. |
-| D-03 | Sucursales | Original: stock separado y acceso a distintas sedes. Propuesta: módulo administrativo de alta, baja lógica y consultas por sede; asignación de sucursal al usuario. Confirmar alcance y acceso multisucursal. |
-| D-04 | Consulta de stock | Propuesta: aviso cuando no haya stock en sede actual; opción configurable activada por defecto. Resolver cantidades insuficientes y visibilidad. No permite descontar ni transferir stock de otra sede. |
-| D-05 | Precio por sede | Original: precio común. Propuesta: común por defecto o independiente por sucursal desde Configuraciones. Resolver cambio de modalidad y precio histórico. |
-| D-06 | Gestión comercial | Nombre y alcance pendientes: sugerencias por margen, cambios masivos, descuentos y promociones; no incluir automáticamente en MVP. |
-| D-07 | Auditoría | Propuesta: módulo solo administrador por defecto, vista simple y avanzada, actividad por sucursal, clientes y comprobantes. Confirmar alcance contractual: se había planteado Auditoría como extra; distinguir trazabilidad esencial de panel comercial. |
-| D-08 | Comprobantes | Propuesta: pegar imagen en venta, comprimir con legibilidad y consultar desde Auditoría. Definir tipos, obligatoriedad, almacenamiento, permisos y retención. Una imagen no acredita por sí sola un pago. |
-| D-09 | Lotes | Propuesta: costo, proveedor, cantidad y fecha por lote. Definir FIFO, promedio u otra valorización; etiquetas si se exige identificar físicamente lotes con el mismo código. Definir devoluciones y traslados. |
-| D-10 | Proveedores | Propuesta: rendimiento por lote/proveedor. Definir indicadores y fase; no confundir con historial básico de compras. |
-| D-11 | Devoluciones | Propuesta: renombrar anulación completa a devolución. Distinguir error de venta, devolución total y parcial, reingreso de mercadería apta, reversión de cobro y nota de crédito cuando corresponda. |
-| D-12 | Continuidad | Offline posterior confirmado. Propuesta: no mostrar Continuidad al vendedor; decidir si el procedimiento de emergencia es documento interno o pantalla restringida. |
-| D-13 | Configuraciones | Propuesta: módulo administrativo con precios por sede, consulta de stock y módulos por rol. Confirmar valores iniciales y opciones. |
-| D-14 | Tecnologías | TypeScript y Node.js comunicados como elegidos. El ZIP del 03/12 describe React, Vite, shadcn/ui y Tailwind como objetivo de frontend; PHP era el backend previo. Confirmar framework backend, frontend final, versiones y arquitectura sin imponer MVC. MariaDB existente se conserva hasta decisión explícita. |
-| D-15 | Carga inicial | Manual confirmada; código interno por variante y código de fabricante asociado. Confirmar equivalencia caja/unidad, responsable de carga física, importación Excel futura y procedimiento de prevención de duplicados. |
+| D-01 | MVP y ARCA | MVP `0.0.1` sin integración ARCA. Presentación prevista para el 02/01/2027. La habilitación fiscal se valida por separado. |
+| D-02 | Roles y permisos | Administrador con acceso completo. Vendedor, Encargado y Depósito son perfiles predeterminados configurables. Se admiten perfiles personalizados y permisos individuales por módulo y acción, incluido el cobro por vendedores autorizados. |
+| D-03 | Sucursales | Sucursales administrables y ampliables. Cada sesión muestra permanentemente una sucursal activa y solo permite cambiar a una sede autorizada. El administrador puede reasignar empleados. |
+| D-04 | Consulta de stock | Stock independiente por sucursal. La consulta de otras sucursales es configurable y está habilitada por defecto. |
+| D-05 | Precio por sucursal | Precio general vigente por producto, con excepciones configurables por sucursal y conservación del precio histórico de venta. |
+| D-06 | Gestión comercial | Costos, márgenes, sugerencias de precios y ajustes masivos con vista previa y registro. |
+| D-07 | Auditoría | Incluida en el sistema base. Interfaz simple con información global y operativa. Interfaz avanzada con movimientos, responsables, históricos, detalles y comprobantes. |
+| D-08 | Comprobantes | Imágenes opcionales y comprimidas de compras y pagos, con acceso restringido desde auditoría avanzada. |
+| D-09 | Lotes | Cada ingreso por lote conserva proveedor, fecha, sucursal, cantidad y costo real de adquisición. La venta registra lotes, cantidades, costos históricos y precios aplicados, según el precio vigente. |
+| D-10 | Proveedores | Información del proveedor, ingresos e historial por sucursal. |
+| D-11 | Anulaciones y devoluciones | Anulaciones y devoluciones totales y parciales desde el MVP. Históricos preservados y reversiones atómicas y trazables entre ventas, caja e inventario. |
+| D-12 | Continuidad | La operación del MVP depende de la electricidad y la conectividad. El modo offline se evaluará posteriormente si lo solicita el cliente. |
+| D-13 | Configuraciones | Configuraciones generales y por sucursal para el administrador y usuarios expresamente autorizados. |
+| D-14 | Tecnologías | [Stack de aplicación y pruebas seleccionado](relevamiento.md#09-infraestructura-copias-y-crecimiento). Arquitectura modular, sin imponer MVC ni microservicios. |
+| D-15 | Carga inicial | Carga manual con lector y cantidades. Código interno único por variante, vinculado a los códigos de fabricante disponibles, con prevención de duplicados. |
 
-## Cierre de decisiones
-Cada decisión requiere acuerdo explícito, responsable y criterio verificable; reemplazar texto obsoleto en su documento dueño y retirar la fila resuelta de este registro. Git conserva el historial. No crear copias paralelas. Las cuestiones P-01 a P-23 de la matriz complementan estas decisiones.
+El MVP incluye varias cajas independientes por sucursal, apertura y cierre manual con permisos y pagos en efectivo, transferencia, tarjeta y combinados. La consulta de precios es independiente del carrito. Se identifican caja, sucursal y responsable según la operación y se mantiene la trazabilidad transversal. Se conservan las conexiones y la infraestructura actuales. `sudo` queda reservado a operaciones administrativas autorizadas.
+
+## Exclusiones del MVP
+
+- La integración y la emisión fiscal con ARCA quedan para una etapa separada. Las promociones quedan para después del MVP.
+- Estadísticas comerciales avanzadas y módulos adicionales quedan fuera del alcance contratado.
+- Transferencias completas con remitos, cuentas corrientes de clientes y gestión de deudas y vencimientos de proveedores. El historial de ingresos por proveedor y sucursal está incluido.
+- Modo offline e importación de Excel. La evaluación offline depende de un pedido del cliente. La evaluación de Excel depende de la disponibilidad y la calidad de los datos de proveedores.
+
+## Detalles técnicos pendientes
+
+| Referencia | Detalle por resolver |
+|---|---|
+| D-01 | Procedimiento fiscal para la salida comercial y requisitos de una eventual integración. |
+| D-02, D-03, D-04 y D-13 | Permisos iniciales de los perfiles, combinación con permisos individuales y alcance de las consultas entre sucursales. |
+| D-06 | Costo de referencia de las sugerencias, filtros de los ajustes masivos y circuito de aprobación. |
+| D-08 | Formatos, compresión legible, almacenamiento y retención de las imágenes. |
+| D-09 | Identificación física y selección de lotes en el modelo de datos, sin imponer FIFO ni costo promedio. |
+| D-11 | Circuito de aprobación, exigencia de ticket físico, reglas de reingreso según el estado de la mercadería y mecanismo de prevención de reintegros duplicados. |
+| D-12 | Procedimiento manual ante caída y conciliación al recuperar el servicio. |
+| D-14 | Versiones exactas y compatibilidad con la infraestructura existente, a validar en arquitectura técnica. |
+| D-15 | Conversión entre cajas y unidades, códigos por presentación y controles de carga física. |
+| Caja (P-12 y P-13) | Asignación de cajas, uso simultáneo, cambio de sucursal con una caja abierta, arqueo, diferencias y reaperturas. |
+
+## Matriz pendiente de alineación
+
+La [matriz de requerimientos](requerimientos.md) conserva la revisión anterior. Debe ajustar las referencias fiscales del MVP, los permisos y el ámbito de sucursal, el precio general con excepciones y la gestión comercial. También debe reflejar lotes, auditoría y adjuntos, separar el historial de proveedores de la deuda, incorporar las devoluciones parciales y la apertura de caja al MVP, y condicionar la evaluación offline a un pedido del cliente. P-08 y P-23 deben limitarse a los detalles aún abiertos de lotes y arquitectura.
 
 ## Condiciones de salida
-No operar comercialmente sin procedimiento fiscal validado, permisos efectivos, pruebas de stock/caja concurrentes, respaldos restaurables y capacidad de servidor demostrada. Los plazos se estiman después de validar alcance. El esquema SQL actual solo contiene registro de migraciones, no las tablas de negocio.
+
+La salida comercial requiere un procedimiento fiscal validado, permisos efectivos, pruebas de concurrencia de stock y caja, respaldos restaurables y capacidad de servidor comprobada. Estas condiciones se evalúan por separado de la presentación.
