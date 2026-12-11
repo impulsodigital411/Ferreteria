@@ -2,7 +2,7 @@
 
 Casos previstos del maestro 0.4. Usar un entorno aislado, datos de prueba y cuentas autorizadas. Vitest cubre reglas e integración de API y base de datos. Playwright cubre los recorridos de usuario. Lector, impresora y cámara se validan con hardware real cuando corresponde.
 
-Registrar por ejecución responsable, fecha, versión o commit, caso, resultado esperado, resultado observado y evidencia sin secretos. Los casos de esta guía aún no se ejecutaron como parte de esta actualización.
+Registrar por ejecución responsable, fecha, versión o commit, caso, resultado esperado, resultado observado y evidencia sin secretos. Las [pruebas de integridad SQL ejecutadas](base_datos.md#pruebas-ejecutadas) cubren la estructura inicial y la actualización sobre historial simulado. Los casos funcionales y la restauración real siguen previstos.
 
 ## Base segura
 

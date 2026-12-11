@@ -1,0 +1,195 @@
+# Base de datos
+
+Esquema inicial para MariaDB 10.4 e InnoDB. La [fotografía de instalación](../../database/schema.sql) incluye el registro `_migraciones` y diez tablas de sucursales, identidad, control de acceso, sesiones, configuración y auditoría. La [migración incremental](../../database/migraciones/003_crear_base_operativa.sql) incorpora esas diez tablas a una instalación con el registro existente.
+
+Cada usuario tiene un único perfil obligatorio. Un perfil puede estar asignado a varios usuarios. Los permisos o restricciones individuales se registran en `usuario_permisos`. La precedencia de permisos y las plantillas iniciales siguen pendientes.
+
+## Diccionario de datos
+
+Los IDs nuevos son `BIGINT UNSIGNED`. Las fechas nuevas de creación, asignación y auditoría usan `DATETIME(6)` en UTC. El esquema usa `utf8mb4_spanish_ci` para textos generales. Los códigos técnicos marcados con `ascii_bin` distinguen mayúsculas y minúsculas.
+
+### Registro de migraciones
+
+| Tabla y columna | Tipo y nulabilidad | Propósito |
+|---|---|---|
+| `_migraciones.id` | `INT`, PK autoincremental | Identificador interno del registro, independiente del prefijo del archivo. |
+| `_migraciones.nombre` | `VARCHAR(190)`, obligatorio y único | Nombre exacto del archivo incorporado. |
+| `_migraciones.aplicada_en` | `DATETIME`, obligatorio, `CURRENT_TIMESTAMP` | Fecha registrada por la definición histórica. |
+
+### Sucursales, usuarios y permisos
+
+| Tabla y columna | Tipo y nulabilidad | Propósito |
+|---|---|---|
+| `sucursales.id` | `BIGINT UNSIGNED`, PK autoincremental | Identidad estable de la sede para módulos presentes y futuros. |
+| `sucursales.codigo` | `VARCHAR(32)` ASCII binario, obligatorio y único | Código no vacío de sucursal. |
+| `sucursales.nombre` | `VARCHAR(120)`, obligatorio | Nombre visible no vacío. |
+| `sucursales.activa` | `TINYINT UNSIGNED`, obligatorio, inicial `1` | Estado de la sede. Admite `0` o `1`. |
+| `sucursales.creada_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Alta de la sede. |
+| `perfiles.id` | `BIGINT UNSIGNED`, PK autoincremental | Identidad estable del perfil. |
+| `perfiles.codigo` | `VARCHAR(48)` ASCII binario, obligatorio y único | Código no vacío del perfil. |
+| `perfiles.nombre` | `VARCHAR(120)`, obligatorio | Nombre visible no vacío. |
+| `perfiles.descripcion` | `VARCHAR(255)`, opcional | Descripción del perfil. |
+| `perfiles.activo` | `TINYINT UNSIGNED`, obligatorio, inicial `1` | Estado del perfil. Admite `0` o `1`. |
+| `permisos.id` | `BIGINT UNSIGNED`, PK autoincremental | Identidad de la acción autorizable. |
+| `permisos.modulo` | `VARCHAR(64)` ASCII binario, obligatorio | Módulo no vacío del catálogo. |
+| `permisos.accion` | `VARCHAR(64)` ASCII binario, obligatorio | Acción no vacía. El par módulo y acción es único. |
+| `permisos.descripcion` | `VARCHAR(255)`, opcional | Descripción del permiso. |
+| `usuarios.id` | `BIGINT UNSIGNED`, PK autoincremental | Identidad individual y referencia histórica del actor. |
+| `usuarios.perfil_id` | `BIGINT UNSIGNED`, FK obligatoria | Perfil existente del usuario. Varios usuarios pueden referenciar el mismo perfil. |
+| `usuarios.nombre_usuario` | `VARCHAR(100)`, obligatorio y único | Identificador no vacío de ingreso. La colación de la tabla compara sin distinguir mayúsculas. |
+| `usuarios.nombre` | `VARCHAR(120)`, obligatorio | Nombre visible no vacío. |
+| `usuarios.contrasena_hash` | `VARCHAR(255)` ASCII binario, obligatorio | Hash codificado no vacío. El algoritmo y sus parámetros pertenecen a la política de autenticación. |
+| `usuarios.activo` | `TINYINT UNSIGNED`, obligatorio, inicial `1` | Baja lógica o usuario habilitado. Admite `0` o `1`. |
+| `usuarios.creado_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Alta del usuario. |
+| `perfil_permisos.perfil_id` | `BIGINT UNSIGNED`, parte de PK y FK | Perfil destinatario. |
+| `perfil_permisos.permiso_id` | `BIGINT UNSIGNED`, parte de PK y FK | Acción del catálogo. |
+| `perfil_permisos.efecto` | `VARCHAR(8)` ASCII binario, obligatorio | Valor `conceder` o `denegar`. |
+| `usuario_permisos.usuario_id` | `BIGINT UNSIGNED`, parte de PK y FK | Usuario destinatario de la excepción. |
+| `usuario_permisos.permiso_id` | `BIGINT UNSIGNED`, parte de PK y FK | Acción del catálogo. |
+| `usuario_permisos.efecto` | `VARCHAR(8)` ASCII binario, obligatorio | Valor `conceder` o `denegar`. |
+
+### Asignaciones y sesiones
+
+| Tabla y columna | Tipo y nulabilidad | Propósito |
+|---|---|---|
+| `usuario_sucursales.usuario_id` | `BIGINT UNSIGNED`, parte de PK y FK | Empleado asignado. |
+| `usuario_sucursales.sucursal_id` | `BIGINT UNSIGNED`, parte de PK y FK | Sede asignada. |
+| `usuario_sucursales.asignada_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Inicio de la asignación registrada. |
+| `usuario_sucursales.revocada_en` | `DATETIME(6)`, opcional | Fin de la asignación. Cuando existe, es igual o posterior al inicio. |
+| `sesiones.id` | `BIGINT UNSIGNED`, PK autoincremental | Identidad de cada sesión individual. |
+| `sesiones.usuario_id` | `BIGINT UNSIGNED`, obligatorio, parte de FK | Titular de la sesión. |
+| `sesiones.sucursal_activa_id` | `BIGINT UNSIGNED`, obligatorio, parte de FK | Única sede activa de la sesión. Junto al usuario referencia la asignación. |
+| `sesiones.token_hash` | `VARBINARY(64)`, obligatorio y único | Huella binaria de 32 a 64 bytes. El token original permanece fuera de la base. |
+| `sesiones.creada_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Inicio de sesión. |
+| `sesiones.expira_en` | `DATETIME(6)`, obligatorio | Vencimiento estrictamente posterior al inicio. |
+| `sesiones.revocada_en` | `DATETIME(6)`, opcional | Finalización por revocación, en una fecha igual o posterior al inicio. |
+
+### Configuraciones y auditoría
+
+| Tabla y columna | Tipo y nulabilidad | Propósito |
+|---|---|---|
+| `configuraciones.id` | `BIGINT UNSIGNED`, PK autoincremental | Identificador para auditoría y lectura. |
+| `configuraciones.sucursal_id` | `BIGINT UNSIGNED`, FK opcional | Sede del valor. `NULL` representa el ámbito general. |
+| `configuraciones.clave` | `VARCHAR(100)` ASCII binario, obligatorio | Clave no vacía. Debe ser única en su ámbito. |
+| `configuraciones.ambito_unico` | `VARCHAR(21)` ASCII binario y generado persistente | `g` para general y `s` seguido del ID para sucursal. La combinación con la clave controla la unicidad incluso con sede nula. |
+| `configuraciones.valor` | `JSON`, obligatorio | Valor con sintaxis JSON válida. El consumidor valida el tipo y dominio admitidos por cada clave. Reservado para configuración funcional. |
+| `configuraciones.version` | `BIGINT UNSIGNED`, obligatorio, inicial `1` | Versión positiva para actualizaciones controladas. El consumidor verifica e incrementa la versión. |
+| `configuraciones.actualizada_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Última modificación. El consumidor debe informarla en las actualizaciones. |
+| `eventos_auditoria.id` | `BIGINT UNSIGNED`, PK autoincremental | Identificador del evento. |
+| `eventos_auditoria.usuario_id` | `BIGINT UNSIGNED`, FK obligatoria | Actor identificado de la operación. |
+| `eventos_auditoria.sucursal_id` | `BIGINT UNSIGNED`, FK opcional | Sede histórica. `NULL` sirve para eventos generales. |
+| `eventos_auditoria.tipo` | `VARCHAR(96)` ASCII binario, obligatorio | Código no vacío del tipo de operación. |
+| `eventos_auditoria.entidad` | `VARCHAR(64)` ASCII binario, obligatorio | Tipo no vacío de recurso referenciado. |
+| `eventos_auditoria.referencia` | `VARCHAR(128)` con colación binaria, obligatorio | Identificador no vacío del recurso. Se vincula con `entidad` para consultas transversales. |
+| `eventos_auditoria.ocurrido_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Momento del evento. |
+| `eventos_auditoria.motivo` | `VARCHAR(255)`, opcional | Motivo cuando corresponde a la operación. |
+| `eventos_auditoria.detalle` | `JSON`, opcional | Cambios permitidos y datos de contexto. Excluir contraseñas, tokens y secretos. |
+
+## Relaciones y restricciones
+
+```mermaid
+erDiagram
+    _migraciones {
+        int id PK
+        varchar nombre UK
+    }
+    perfiles ||--o{ usuarios : asigna
+    perfiles ||--o{ perfil_permisos : tiene
+    permisos ||--o{ perfil_permisos : identifica
+    usuarios ||--o{ usuario_permisos : tiene
+    permisos ||--o{ usuario_permisos : identifica
+    usuarios ||--o{ usuario_sucursales : recibe
+    sucursales ||--o{ usuario_sucursales : autoriza
+    usuario_sucursales ||--o{ sesiones : contextualiza
+    sucursales |o--o{ configuraciones : delimita
+    usuarios ||--o{ eventos_auditoria : origina
+    sucursales |o--o{ eventos_auditoria : contextualiza
+```
+
+- Las FK usan `RESTRICT` para proteger referencias existentes. Las tablas asociativas tienen PK compuestas por sus dos referencias.
+- Registrar el perfil antes de dar de alta al usuario. `fk_usuarios_perfil` exige un perfil existente e impide eliminarlo mientras haya usuarios asignados. La asignación admite cambios a otro perfil existente.
+- Una sesión solo puede apuntar a un par usuario y sucursal registrado. Para operar, el futuro servicio verifica vigencia de la sesión, usuario activo, sede activa y asignación sin revocar. La revocación de una asignación y sus sesiones se registra en una transacción y conserva las filas históricas.
+- La unicidad de configuraciones admite un valor general y uno por sede para la misma clave. La resolución de la configuración efectiva y las actualizaciones por versión pertenecen a la operación que la consume. No almacenar credenciales en esta tabla.
+- Los disparadores `impedir_edicion_evento` e `impedir_borrado_evento` bloquean `UPDATE` y `DELETE` en auditoría. Registrar el evento junto con la operación de negocio. Los permisos DDL quedan reservados a la cuenta de mantenimiento autorizada.
+- La precedencia entre permisos y la revocación funcional aún se validarán en la capa de autorización. La integridad referencial y los dominios de estados y efectos se comprueban en SQL.
+
+## Índices
+
+| Tabla | Índices | Uso |
+|---|---|---|
+| `_migraciones` | PK `id`, `uq_migraciones_nombre` | Orden interno y detección de un archivo ya registrado. |
+| `sucursales`, `perfiles` | PK `id`, `uq_sucursales_codigo`, `uq_perfiles_codigo` | Identidad referenciable y búsqueda por código. |
+| `permisos`, `usuarios` | PK `id`, `uq_permisos_modulo_accion`, `uq_usuarios_nombre_usuario`, `ix_usuarios_perfil` | Resolver una acción del catálogo, buscar una identidad de ingreso y localizar los usuarios asignados a un perfil. |
+| `perfil_permisos` | PK `(perfil_id, permiso_id)`, `ix_perfil_permisos_permiso` | Consultar reglas por perfil, evitar pares duplicados y localizar un permiso referenciado. |
+| `usuario_permisos` | PK `(usuario_id, permiso_id)`, `ix_usuario_permisos_permiso` | Consultar excepciones por usuario y localizar un permiso referenciado. |
+| `usuario_sucursales` | PK `(usuario_id, sucursal_id)`, `ix_usuario_sucursales_sucursal` | Consultar sedes del empleado, respaldar la FK compuesta y consultar empleados por sede. |
+| `sesiones` | PK `id`, `uq_sesiones_token_hash`, `ix_sesiones_asignacion`, `ix_sesiones_usuario_vigencia`, `ix_sesiones_expiracion` | Buscar por hash, validar el vínculo compuesto, consultar o revocar por usuario y consultar vencimientos. |
+| `configuraciones` | PK `id`, `uq_configuraciones_ambito_clave`, `ix_configuraciones_sucursal_clave` | Unicidad por ámbito, FK de sede y búsqueda por sede y clave, incluidos valores generales con sede nula. |
+| `eventos_auditoria` | PK `id`, `ix_eventos_auditoria_sucursal_fecha`, `ix_eventos_auditoria_usuario_fecha`, `ix_eventos_auditoria_referencia` | Consultas por sede o actor y fecha, y reconstrucción de eventos de una entidad y su referencia. |
+
+## Instalación y actualización
+
+### Instalación limpia
+
+1. Identificar la instancia aislada autorizada y verificar que la base seleccionada está vacía. Usar MariaDB 10.4 con comprobaciones FK y CHECK activas.
+2. Ejecutar `database/schema.sql` de principio a fin con el cliente MariaDB, sin `--force`. La fotografía instala el DDL y registra al final `003_crear_base_operativa.sql`.
+3. Verificar las once tablas InnoDB, los dos disparadores y la única fila de la instalación en `_migraciones`.
+
+Ejemplo para un entorno aislado con un archivo de opciones privado y un nombre de base previamente verificados:
+
+```sh
+mariadb --defaults-file="$CONFIG_AISLADA" "$BASE_AISLADA" < database/schema.sql
+```
+
+### Actualización incremental
+
+1. Usar una base existente autorizada y respaldada. Comprobar destino, definición y filas del registro, permisos de creación de tablas y disparadores e inventario. Antes de este incremento se espera `_migraciones` y ninguna tabla de la migración.
+2. Si el archivo figura en `_migraciones`, omitirlo en el ejecutor y verificar su estructura. Para aplicarlo, usar un único ejecutor y el archivo incremental, sin `--force`.
+3. Verificar tablas, índices, restricciones y disparadores. Registrar el nombre del archivo una sola vez tras el éxito. La migración no escribe en `_migraciones`. El actualizador ya registra los archivos. En una ejecución manual aislada sin actualizador, el operador registra el nombre exacto después de verificar el DDL.
+4. Ante un error, conservar el registro y revisar qué sentencias finalizaron. El DDL puede confirmar parcialmente en MariaDB. Detenerse antes de reintentar y reconciliar la estructura con una recuperación autorizada. [Confirmaciones implícitas de MariaDB](https://mariadb.com/docs/server/reference/sql-statements/transactions/sql-statements-that-cause-an-implicit-commit)
+
+```sh
+mariadb --defaults-file="$CONFIG_AISLADA" "$BASE_AISLADA" < database/migraciones/003_crear_base_operativa.sql
+```
+
+Comprobaciones de estructura y registro en el destino aislado:
+
+```sql
+SELECT DATABASE(), VERSION(), @@foreign_key_checks, @@check_constraint_checks;
+SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'
+ORDER BY TABLE_NAME;
+SHOW TRIGGERS;
+SELECT id, nombre, aplicada_en FROM _migraciones ORDER BY id;
+```
+
+Para una actualización manual aislada, ejecutar `INSERT INTO _migraciones (nombre) VALUES ('003_crear_base_operativa.sql');` solo después de superar las verificaciones y si el ejecutor no registró el archivo.
+
+El último estado documentado de la base compartida conserva `002_crear_base_erp_ferreteria.sql`. Su archivo histórico falta en el repositorio y su fila se conserva. La numeración candidata continúa con `003`. Una instalación limpia registra solo el esquema que realmente instala. Ver [historial operativo](infraestructura.md#mariadb-y-acceso-de-desarrolladores).
+
+## Pruebas ejecutadas
+
+Se verificaron **11 grupos de pruebas** en MariaDB **10.4.32** de XAMPP en Windows. Se usó una instancia efímera con directorio de datos temporal, canal nombrado propio, TCP desactivado y datos ficticios. La actualización usó una fila simulada de `002_crear_base_erp_ferreteria.sql`. La comprobación de la base compartida se limitó a su evidencia documental.
+
+| Caso | Resultado observado |
+|---|---|
+| Instalación limpia | Once tablas InnoDB y registro de `003` al completar la fotografía. |
+| Actualización | Conservación exacta de la fila simulada y de la definición de `_migraciones`. Igualdad del `SHOW CREATE TABLE` en las diez tablas nuevas de ambas rutas. |
+| Repetición y fallo parcial | Se rechazó ejecutar nuevamente el DDL. Se simuló una colisión después de la primera tabla y el registro histórico quedó sin una marca de éxito adicional. |
+| Usuario y perfil | Dos usuarios pudieron compartir un perfil. Se rechazaron el alta sin `perfil_id`, el alta con `NULL`, la asignación a un perfil inexistente y la eliminación de un perfil asignado. Se pudo eliminar un perfil sin referencias. |
+| Altas válidas | Se insertaron sucursales, perfiles, usuarios, permisos, sesiones, configuraciones y eventos de prueba. Dos usuarios del mismo perfil conservaron efectos individuales distintos. |
+| Duplicados | Se rechazaron diez inserciones repetidas. La misma clave de configuración se admitió en el ámbito general y en dos sedes distintas. |
+| Claves foráneas | Se rechazaron huérfanos, una sesión con sede no asignada, un cambio a sede ajena y la eliminación de filas referenciadas. |
+| Restricciones de dominio | Se rechazaron estados y efectos inválidos, fechas incoherentes, hash demasiado corto, JSON inválido y versión cero. |
+| Sesiones | El cambio a una sede asignada funcionó. Se revocaron una asignación y sus sesiones en una transacción con las filas históricas conservadas. |
+| Auditoría | Los dos disparadores rechazaron la edición y el borrado de un evento existente. |
+| UTC | La fecha de alta en UTC fue correcta con la sesión SQL en otra zona horaria. |
+
+La restauración del respaldo real, la validación de permisos en API y los casos completos de autenticación siguen en el [plan de pruebas](plan_pruebas.md).
+
+## Crecimiento del esquema
+
+- Reutilizar IDs de sucursal y usuario como referencias en catálogo e inventario, ventas, cajas y devoluciones. Las filas históricas deben conservar sede y actor aunque se desactive el catálogo.
+- Incorporar variantes, proveedores, compras, lotes, saldos y precios antes de depender de su disponibilidad en venta. Resolver lote físico, costo de referencia y conversiones cuando se diseñen esos módulos.
+- Añadir ventas, asignaciones, cajas, pagos y devoluciones con integridad transaccional, idempotencia y referencias al evento original. La representación del comprobante interno se definirá con el flujo de ventas.
+- Cada cambio aprobado incorpora una migración incremental nueva y actualiza la fotografía. Comparar instalación limpia y actualización en una base aislada, conservar el historial y justificar nuevos índices con consultas reales. El recorrido completo se mantiene en el [modelo conceptual](modelo_datos.md).

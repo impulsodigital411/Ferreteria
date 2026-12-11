@@ -20,6 +20,7 @@ La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparac
 - [Guía para desarrolladores](documentacion/sistema/contexto_proyecto.md)
 - [Arquitectura](documentacion/sistema/arquitectura.md)
 - [Modelo conceptual de datos](documentacion/sistema/modelo_datos.md)
+- [Base de datos, diccionario y migraciones](documentacion/sistema/base_datos.md)
 - [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
 - [Plan de pruebas](documentacion/sistema/plan_pruebas.md)
 

@@ -1,6 +1,6 @@
 # Modelo de datos conceptual
 
-Diseño lógico del maestro 0.4 para revisión técnica. El [esquema vigente](../../database/schema.sql) y el registro `_migraciones` permanecen intactos hasta aprobar la línea base. Ver [estado de la base](infraestructura.md#mariadb-y-acceso-de-desarrolladores).
+Diseño lógico del maestro 0.4 para revisión técnica. El [esquema inicial y su diccionario](base_datos.md) cubren la base segura y se verificaron en una instancia aislada. La estructura y el registro de la base compartida se conservan hasta aprobar su transición. Ver [estado operativo](infraestructura.md#mariadb-y-acceso-de-desarrolladores).
 
 Se propone InnoDB, IDs `BIGINT`, claves foráneas, fechas en UTC con presentación local y bajas lógicas para catálogos. Escalas propuestas de `DECIMAL(18,4)` para cantidades, costos y precios unitarios y `DECIMAL(18,2)` para importes ARS finales. Validar escalas, conversión y redondeo antes del SQL definitivo.
 
@@ -9,7 +9,7 @@ Se propone InnoDB, IDs `BIGINT`, claves foráneas, fechas en UTC con presentaci�
 | Entidad | Datos y relaciones | Integridad |
 | --- | --- | --- |
 | sucursales | id, nombre, estado | código único. No borrar historial |
-| usuarios, perfiles, permisos | Identidad, hash, estado, catálogo de acciones y relación de perfil. | Usuario único y permiso por módulo y acción. Cantidad de perfiles por usuario pendiente. |
+| usuarios, perfiles, permisos | Identidad, hash, estado, catálogo de acciones y un perfil obligatorio por usuario. | Usuario único y permiso por módulo y acción. Un perfil admite varios usuarios y se conserva mientras tenga usuarios asignados. |
 | perfil_permisos, usuario_permisos | perfil/usuario + permiso, efecto | par único. Política de precedencia por validar |
 | usuario_sucursales, sesiones | usuario + sede autorizada. Sesión, sede activa, expiración, revocación | par único. Token hash único. Revocar al quitar acceso |
 | categorias, marcas, unidades | nombre, unidad base, escala permitida | claves normalizadas. Conservar referencias |
@@ -41,7 +41,7 @@ El comprobante interno pertenece al flujo de venta. Queda por definir si se deri
 | --- | --- | --- |
 | sucursales | usuario sucursales | autoriza (1 a 0..N) |
 | usuarios | usuario sucursales | pertenece (1 a 0..N) |
-| perfiles | usuarios | asigna (1 a 0..N) |
+| perfiles | usuarios | Cada usuario tiene exactamente un perfil. Cada perfil admite de cero a muchos usuarios. |
 | perfiles | perfil permisos | contiene (1 a 0..N) |
 | permisos | perfil permisos | define (1 a 0..N) |
 | usuarios | usuario permisos | excepciones (1 a 0..N) |
@@ -72,7 +72,7 @@ El comprobante interno pertenece al flujo de venta. Queda por definir si se deri
 - **Lotes.** El mecanismo físico sigue abierto. Etiqueta por contenedor o estante y selección verificada de lote son propuestas. Si una mezcla impide identificarlo, resolver la operación física antes de asignar un costo. La regla acordada prescinde de imponer FIFO o costo promedio.
 - **Devoluciones.** Validar el límite acumulado por renglón y salida, el importe original y el reintegro disponible. Conservar la venta y registrar devoluciones, reintegros, efectos sobre el saldo y auditoría juntos. Reingreso al lote original, cuarentena de dañados y caja de reintegro requieren política aprobada.
 - **Caja.** Registrar apertura, cobros, movimientos y cierre con actor y sede. Se propone una apertura vigente por caja y control de concurrencia entre cierre y cobro. La conciliación se realiza por medio. Diferencias y reaperturas quedan en P-13.
-- **Datos y acceso.** Validar ámbito de la sede en API y proteger vínculos mediante restricciones y transacciones. Los adjuntos son privados. La precedencia de permisos, cantidad de perfiles por usuario y reglas de retención siguen abiertas.
+- **Datos y acceso.** Validar ámbito de la sede en API y proteger vínculos mediante restricciones y transacciones. Los adjuntos son privados. Los permisos individuales pueden conceder o restringir acciones. La precedencia de permisos y las reglas de retención siguen abiertas.
 
 ## Evolución del esquema
 
