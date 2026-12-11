@@ -1,0 +1,54 @@
+# Arquitectura y estructura
+
+El [stack acordado en D-14](../analisis/acuerdos_alcance.md#acuerdos-aprobados) usa TypeScript, React, Vite, Tailwind CSS, shadcn/ui, Node.js LTS, Fastify y MariaDB, con Vitest y Playwright. La arquitectura aprobada es un monolito modular. El maestro 0.4 propone una API central y el despliegue de interfaz y API en el mismo origen. Las versiones y demás decisiones de implementación requieren verificación.
+
+## Compatibilidad por comprobar
+
+| Componente | Propuesta del maestro | Comprobación requerida |
+|---|---|---|
+| Node.js y Fastify | Node 24 LTS y Fastify 5 son candidatos. | Revisar requisitos de la versión elegida, CPU, glibc, kernel y arranque real en antiX o en un entorno alternativo autorizado. |
+| Frontend | Compilar en un equipo de desarrollo y servir archivos estáticos. | Fijar versiones compatibles y verificar navegador y lector reales. |
+| Dependencias | npm workspaces y `package-lock.json`. | Acordar gestor y comprobar instalación y compilación reproducibles. |
+| Persistencia | Conector oficial de MariaDB, SQL parametrizado y pool acotado. | Compatibilidad con 10.4.32, transacciones, DECIMAL y capacidad del servidor. |
+| Pruebas | Vitest y Playwright sobre entornos aislados. | Medir en PC o CI y validar capacidad antes de afectar el servidor actual. |
+
+Un proceso Node y un pool inicial de cuatro conexiones son propuestas para medir. Los recursos verificados están en [infraestructura](infraestructura.md#servidor-y-arranque).
+
+## Organización propuesta
+
+Separar interfaz, reglas y persistencia por funcionalidad. Las carpetas de aplicación se incorporarán con el trabajo autorizado que las necesite.
+
+```text
+aplicacion/
+  servidor/
+    modulos/
+    servicios/
+  interfaz/
+    modulos/
+    componentes/
+  compartido/
+infraestructura/
+database/
+documentacion/
+  analisis/
+  sistema/
+```
+
+Los servicios y contratos compartidos se incorporan cuando existe un uso real. Las rutas y archivos vigentes de PHP, conexión, versión y esquema se documentan en [infraestructura](infraestructura.md).
+
+## Contratos de la base segura
+
+- **API propuesta.** JSON versionada en `/api/v1`, esquemas de entrada y salida y límites de tamaño. Respuestas estables para validación, falta de autenticación, permiso insuficiente, recurso no visible, conflicto y dependencia no disponible. Consultas parametrizadas, paginación e identificación técnica de solicitudes sin datos sensibles.
+- **Sesiones propuestas.** Sesión opaca de servidor por dispositivo, revocación individual, expiración y cookie `HttpOnly`, `Secure` en HTTPS y `SameSite`. Proteger operaciones mutables contra CSRF. Elegir y medir el hash de contraseña y limitar intentos.
+- **Permisos.** Backend verifica módulo, acción y ámbito de sucursal. El Administrador tiene acceso completo. Quedan por ratificar la propuesta de un perfil principal, las plantillas iniciales, la precedencia de denegación individual, concesión individual y perfil, y las reglas de delegación y protección del último administrador.
+- **Sucursal y caja.** La sede activa pertenece a la sesión y se valida en cada petición. Cada operación conserva su sede. La caja se identifica por su ID y su sucursal. La regla de cambio de sede con ventas o cajas abiertas queda pendiente.
+- **Trazabilidad y datos privados.** Registrar cambios administrativos desde la base del sistema. Aplicar autorización a costos y adjuntos y evitar publicar directorios privados. Los contratos de integridad de ventas, existencias y cobros se detallan en el [modelo conceptual](modelo_datos.md).
+
+## Migraciones y transición
+
+1. Verificar runtime y acceso en un entorno aislado con una cuenta autorizada. Mantener el puente PHP y el túnel mientras se valida el reemplazo.
+2. Antes de migrar, comparar esquema, registro `_migraciones` y archivos históricos. Aprobar la línea base, el plan de respaldo y restauración y la estrategia de numeración. Conservar el registro histórico.
+3. Propuesta para cambios de esquema aprobados: `database/schema.sql` como fotografía de una instalación nueva y `database/migraciones/` como historial incremental. Probar instalación limpia y actualización de una base aislada antes de aplicar cualquier cambio compartido.
+4. Antes de cambiar el enrutamiento, verificar por separado salud, autenticación, conexión y recuperación. La puesta en servicio y la reversión requieren autorización y un plan. `sudo` queda reservado a la administración autorizada.
+
+`0.0.1` es el objetivo del producto. La revisión 0.4 corresponde al maestro documental. El esquema y las migraciones tienen su historial propio.

@@ -1,0 +1,76 @@
+# Plan de pruebas y aceptación
+
+Casos previstos del maestro 0.4. Usar un entorno aislado, datos de prueba y cuentas autorizadas. Vitest cubre reglas e integración de API y base de datos. Playwright cubre los recorridos de usuario. Lector, impresora y cámara se validan con hardware real cuando corresponde.
+
+Registrar por ejecución responsable, fecha, versión o commit, caso, resultado esperado, resultado observado y evidencia sin secretos. Los casos de esta guía aún no se ejecutaron como parte de esta actualización.
+
+## Base segura
+
+| Caso | Preparación y acción | Resultado esperado |
+| --- | --- | --- |
+| ACC-01 | Login válido e inválido, logout, sesión expirada | Identidad correcta, rechazo genérico, revocación efectiva |
+| ACC-02 | Usuario sin permiso llama API directa de costos/administración | 403 o recurso no visible. Ningún dato sensible |
+| ACC-03 | Perfil concede, excepción deniega. Retirar permiso durante sesión | Aplicar la política de precedencia y revocación que apruebe el equipo. |
+| SED-01 | Empleado A solicita B sin permiso. Autorizado cambia sede | Rechazo del primero. Segundo opera solo en sede activa |
+| ACC-04 | Dos sesiones PC/celular, revocar una y cambiar permiso | Cada sesión se identifica por separado. Revocar una sesión y retirar un permiso según la política acordada. RNF-04 y RF-USR-04. |
+| ACC-05 | Intentar desactivar o degradar al último administrador activo | Rechazo sin dejar el sistema sin administrador, sujeto a ratificación de esta regla. D-02. |
+| ACC-06 | Operador delegado intenta concederse o conceder privilegios que no puede administrar | Rechazo en API y registro de cambios, sujeto a ratificación de la política de delegación. D-02. |
+| AUD-00 | Alta o cambio de permisos, sede o configuración | El registro base identifica actor, fecha, sede cuando corresponde y referencia, sin secretos. RF-USR-06 y D-07/D-13. |
+| CFG-01 | Cambiar configuración por sede. Invocar sin permiso | Cambio autorizado auditado. Ámbito ajeno rechazado, D-13 |
+| MIG-01 | Restaurar esquema aislado y aplicar línea base aprobada | Instalación limpia y actualización controlada en una base aislada, según línea base aprobada. Los registros históricos se conservan. RNF-05/06/07. |
+
+## Catálogo e inventario
+
+| Caso | Preparación y acción | Resultado esperado |
+| --- | --- | --- |
+| CAT-01 | Escanear código conocido y desconocido. Repetir alta | Reutiliza variante. Código ambiguo rechazado. No duplica |
+| CAT-02 | Caja de 12 unidades, fracciones y redondeo | Conversiones exactas según regla aprobada. Unidades coherentes |
+| INV-01 | Ingreso repetido con misma clave. Ajuste autorizado | Una entrada. Saldo y costo por lote concilian. Evento registrado |
+| PRE-01 | Precio general y excepción B. Ajuste masivo confirmado | A conserva precio general, B excepción. Venta anterior no cambia |
+| PROV-01 | Consultar ingresos de proveedor por sede | Historial disponible sin funciones de deuda, RF-COM-01/02, D-10 |
+
+## Ventas y caja
+
+| Caso | Preparación y acción | Resultado esperado |
+| --- | --- | --- |
+| SED-02 | Cambiar sede con carrito/caja incompatible | Mantener las operaciones aisladas por sucursal y aplicar la política de cambio de sede aprobada. |
+| INV-02 | Dos usuarios compran última unidad al mismo tiempo | Una confirma, otra recibe conflicto. Stock nunca negativo |
+| INV-03 | Dos lotes $100 y $150, precio vigente $300 | Salida de lote seleccionado conserva costo real. Venta $300. Histórico intacto |
+| VEN-01 | Carrito abierto. Escanear en modal consulta | Carrito idéntico antes/después. Modo venta restaurado |
+| VEN-02 | Pago mixto, descuento autorizado, reintento | Total de pagos exacto. No duplica venta ni caja |
+| VEN-03 | Forzar error tras descontar lote, antes de guardar pago | Rollback de todos los cambios. No confirma venta |
+| CAJ-01 | Dos cajas en misma sede. Cerrar una mientras intenta cobrar | Caja identificada. Otra no afectada. Cierre y cobro no se intercalan |
+| CAJ-02 | Apertura, ingreso/egreso, arqueo con diferencia y doble cierre | Conciliación por medio, motivo y responsable. No duplica cierre |
+| DEV-01 | Venta de 5, devolver 2 y luego intentar 4 | Segundo exceso rechazado. Saldo original e importe preservados |
+| DEV-02 | Repetir devolución. Producto dañado. Fallo de caja | Sin doble reintegro. El efecto sobre el stock vendible aplica la regla de reingreso acordada. Una falla revierte toda la operación. |
+| CAJ-03 | Vendedor distinto del cobrador, pago combinado | Ambos identificados, medios exactos y caja de sede válida, RF-VEN-05/06 |
+| DEV-03 | Solicitar, autorizar y ejecutar devolución parcial/total | Identidades y motivo registrados, cantidades e importe original preservados, RF-VEN-07/08 |
+
+## Integración
+
+| Caso | Preparación y acción | Resultado esperado |
+| --- | --- | --- |
+| AUD-01 | Cambiar precio, permiso, registrar compra/venta/devolución | Actividad reproducible por actor/sede/fecha. Resumen concilia |
+| ADJ-01 | Subir archivo inválido/grande, consultar imagen ajena | Rechazo validado. Sin acceso cruzado. Imagen privada válida |
+| RES-01 | Restaurar copia de prueba en instancia aislada | Conteos e integridad verificados. Servicio funcional. Tiempo registrado |
+| DIS-01 | Lector USB, PC y celular. Comprobante interno. Impresión y cámara solo si se aprueba el medio/hardware. | Escaneo y flujo en PC y celular correctos. Comprobante interno legible. Impresión y cámara solo si se aprueba su alcance y se prueba el hardware. |
+| FAL-01 | Caída de Internet/BD, timeout, reinicio | Sin confirmación falsa. Recuperar y consultar estado. Sin offline automático. Ejecutar protocolo manual y conciliar |
+| REN-01 | 20.000+ variantes, 14 sesiones, tráfico de lectura y venta | Medir p95, errores, CPU/RAM/disco. Integridad intacta |
+| CMP-01 | Confirmar venta de prueba y consultar el comprobante interno | Importes y referencias coinciden con la venta. Consultarlo nuevamente no duplica operaciones y la presentación identifica el documento como interno. |
+| REP-01 | Comparar panel, reportes y auditoría simple/avanzada | Totales concilian y filtros de sede/permiso se aplican, RF-DAS-01–03, RF-USR-08/09 |
+| CON-01 | Simular caída, aplicar protocolo manual y restablecer | Conciliar sin doble registro, RF-OFF-01, RNF-12 |
+| POR-01 | Recuperar instalación en entorno separado | Aplicación, configuración, archivos y datos operativos, RNF-03/06 |
+
+## Posterior o condicionado
+
+| Caso | Preparación y acción | Resultado esperado |
+| --- | --- | --- |
+| EXT-01 | Validar importación, remitos, promociones u offline únicamente si se aprueba su alcance. | Diseñar pruebas específicas al habilitar cada módulo. No cuentan como aceptación MVP |
+
+## Carga y recuperación
+
+- Escenario inicial propuesto para el piloto con más de 20.000 variantes, 14 sesiones y hasta 2.000 transacciones diarias como hipótesis por validar. Ejecutar 30 minutos sostenidos y ráfagas de 2 a 4 confirmaciones simultáneas.
+- Umbrales propuestos para acordar: p95 de búsqueda y consulta en API de hasta 500 ms, confirmación de venta en API de hasta 2 s, cero duplicados, sobreventas y errores de integridad. Registrar p95, p99, errores, CPU, memoria, swap y latencia de disco.
+- Frecuencia diaria de copia externa, RPO de 24 h y RTO de 4 h son propuestas iniciales. Medir la restauración aislada y ratificar objetivos según P-05.
+
+La [matriz](../analisis/requerimientos.md) define los criterios por requisito y el [plan de entregas](../analisis/plan_entregas.md) los criterios de salida de cada incremento.

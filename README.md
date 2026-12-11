@@ -1,31 +1,38 @@
 # MyA – La Ferretera | Impulso
 
-Base inicial organizada. Sin maqueta, datos ficticios ni módulos de negocio. Fase activa: documentación.
+La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparación de la base segura. El MVP `0.0.1` tiene presentación prevista para el **02/01/2027** e incluye comprobantes internos de venta. Su alcance está en [acuerdos aprobados](documentacion/analisis/acuerdos_alcance.md).
 
-- [Contexto para desarrolladores](documentacion/contexto_proyecto.md)
-- [Reglas para agentes](AGENTS.md)
-- [Fase 0: documentación](documentacion/fase_documentacion.md)
-- [Relevamiento funcional](documentacion/relevamiento.md)
-- [Matriz de requerimientos y preguntas técnicas](documentacion/requerimientos.md)
-- [Decisiones de alcance pendientes](documentacion/alcance_preliminar.md)
-- [Infraestructura y conexiones](documentacion/infraestructura.md)
-- [Impact Mapping](documentacion/mapa_impacto.md)
-- [User Story Mapping](documentacion/mapa_historias.md)
-- [Historias de usuario](documentacion/historias_usuario.md)
-- [Roadmap del MVP](documentacion/roadmap.md)
-- [Arquitectura propuesta](documentacion/arquitectura.md)
-- [Modelo conceptual de datos](documentacion/modelo_datos.md)
-- [Plan de pruebas](documentacion/plan_pruebas.md)
+## Índice documental
 
-## Comprobar el puente existente
-En el servidor se conserva el arranque existente y su archivo privado. En una PC, con Tailscale y el túnel SSH hacia MariaDB activos (puerto local 3307), preparar una sola vez `.env.local` copiando `.env.example` y completando las credenciales autorizadas. Ver [infraestructura](documentacion/infraestructura.md). No subir el archivo privado a Git.
+### Análisis
 
-Desde la raíz, con PHP y PDO MySQL instalados y la configuración privada cargada:
+- [Relevamiento funcional](documentacion/analisis/relevamiento.md)
+- [Acuerdos de alcance y decisiones](documentacion/analisis/acuerdos_alcance.md)
+- [Matriz de requerimientos y preguntas](documentacion/analisis/requerimientos.md)
+- [Mapa de impacto](documentacion/analisis/mapa_impacto.md)
+- [Mapa de historias](documentacion/analisis/mapa_historias.md)
+- [Historias de usuario](documentacion/analisis/historias_usuario.md)
+- [Plan de entregas](documentacion/analisis/plan_entregas.md)
+- [Cierre del análisis](documentacion/analisis/cierre_analisis.md)
+
+### Sistema
+
+- [Guía para desarrolladores](documentacion/sistema/contexto_proyecto.md)
+- [Arquitectura](documentacion/sistema/arquitectura.md)
+- [Modelo conceptual de datos](documentacion/sistema/modelo_datos.md)
+- [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
+- [Plan de pruebas](documentacion/sistema/plan_pruebas.md)
+
+## Trabajo de desarrollo
+
+Consultar las [reglas para agentes](AGENTS.md) y el [plan de entregas](documentacion/analisis/plan_entregas.md#preparación-de-la-base-segura). Registrar cada funcionalidad implementada en la documentación del sistema, según el formato de la guía. La revisión documental 0.4, la versión del MVP y el archivo `VERSION` corresponden a controles distintos.
+
+## Comprobar el puente PHP existente
+
+Usar las credenciales autorizadas y la [configuración privada local](documentacion/sistema/infraestructura.md#mariadb-y-acceso-de-desarrolladores). Desde la raíz, con PHP y PDO MySQL disponibles:
 
 ```sh
 php -S 127.0.0.1:8082 servidor-router.php
 ```
 
-Abrir `http://127.0.0.1:8082/`. Consultar `/api/health.php` para verificar MariaDB y `/VERSION` para verificar la revisión desplegada. En el servidor existente usar su script de arranque, no iniciar otra instancia.
-
-El puente PHP es temporal; Node.js y TypeScript son el rumbo comunicado. Frameworks, arquitectura y migración se documentarán al validar el acuerdo técnico. `VERSION` conserva la revisión previa 0.0.03; no equivale a la versión del futuro MVP. No apto para ventas reales.
+Abrir `http://127.0.0.1:8082/`. `/api/health.php` comprueba MariaDB y `/VERSION` muestra la revisión desplegada. En el servidor usar el arranque existente. El puente se conserva hasta aprobar y verificar su transición.

@@ -1,6 +1,6 @@
 # Relevamiento funcional
 
-Relevamiento del 25/11/2026, consolidado el 09/12/2026. Los IDs de decisión, las exclusiones y los detalles pendientes se registran en [alcance y acuerdos](alcance_preliminar.md).
+Relevamiento del 25/11/2026, actualizado según el maestro 0.4. Los IDs de decisión, las exclusiones y los detalles pendientes se registran en [alcance y acuerdos](acuerdos_alcance.md).
 
 
 ## 01. Contexto del negocio y alcance
@@ -20,7 +20,7 @@ Se estima un máximo de 12 a 14 usuarios conectados al mismo tiempo. La cifra de
 Nota: Carga estimada, no medición.
 
 **01.05 ¿Qué entrega está prevista?** — CONFIRMADO.
-La presentación del MVP `0.0.1`, sin integración ARCA, está prevista para el 02/01/2027. La habilitación fiscal y las condiciones de uso comercial requieren validación por separado.
+La demostración del MVP `0.0.1` está prevista para el 02/01/2027 e incluye comprobantes internos de venta. Las condiciones de uso comercial se validan por separado.
 
 
 
@@ -72,7 +72,7 @@ El vendedor ingresa a Ventas con búsqueda ágil y acceso a las cajas para las q
 Mediante lector USB de códigos de barras o búsqueda por código o nombre. La etapa y compatibilidad del escaneo con cámara de celular quedan por validar.
 
 **03.03 ¿Es obligatorio registrar a cada comprador?** — CONFIRMADO.
-Se permitirán ventas a consumidor final sin ficha previa de cliente. Los datos para comprobantes fiscales se definirán con el contador en la etapa fiscal.
+El consumidor final puede comprar sin ficha previa de cliente. La venta queda registrada con responsable, sucursal y comprobante interno.
 
 **03.04 ¿Qué medios de cobro deben admitirse?** — CONFIRMADO.
 Efectivo, transferencia, tarjeta y pagos combinados. Se registra el importe de cada medio y se identifica la caja, la sucursal y la persona responsable del cobro.
@@ -111,38 +111,16 @@ La versión completa contemplará cuentas corrientes, saldo, pagos parciales y s
 La gestión de saldos, pagos parciales y vencimientos requiere un acuerdo de alcance posterior. El MVP cubre la información e historial de ingresos por proveedor y sucursal.
 
 
-## 05. Facturación electrónica y comprobantes
+## 05. Comprobantes y circuito actual
 
 **05.01 ¿Cómo se realiza hoy la facturación?** — CONFIRMADO.
 No existe un sistema fiscal propio: los recibos físicos se entregan al contador, quien emite las facturas.
 
-**05.02 ¿Qué integración fiscal cubre el MVP?** — CONFIRMADO.
-El MVP se entrega sin integración ARCA. La integración y emisión fiscal podrán evaluarse por separado.
+**05.04 ¿Qué comprobante recibe el comprador?** — CONFIRMADO.
+El MVP incluye un comprobante interno de venta vinculado a la operación y a sus importes originales. Puede consultarse nuevamente sin duplicar la venta. Formato, leyenda y medio de entrega se validarán en P-15. Los antecedentes fuera del alcance se conservan en la [trazabilidad de exclusiones](requerimientos.md#trazabilidad-de-exclusiones).
 
-**05.03 ¿Cuándo se solicitaría la factura en la etapa fiscal?** — POSTERIOR AL MVP.
-Se prevé una acción explícita de emisión por parte de un usuario autorizado después de registrar la venta.
-
-**05.04 ¿Qué comprobante correspondería al comprador?** — PARCIAL.
-La factura fiscal autorizada corresponde a una etapa posterior. Quedan por definir el formato y el uso de los comprobantes internos identificados como no fiscales con el contador.
-
-**05.05 ¿Quién podría emitir una factura?** — POSTERIOR AL MVP.
-La emisión queda reservada a usuarios con el permiso correspondiente cuando se habilite el flujo fiscal.
-
-**05.06 ¿Cómo se controlarían facturas pendientes y errores?** — POSTERIOR AL MVP.
-Para la etapa fiscal se prevén estados pendiente, autorizada y rechazada, con búsqueda, impresión, reintentos seguros y prevención de duplicados.
-
-**05.07 ¿Cómo se resolverían anulaciones ya facturadas?** — POSTERIOR AL MVP.
-En el circuito fiscal se contemplan notas de crédito cuando correspondan, vinculadas al comprobante original y con auditoría.
-
-**05.08 ¿Qué impresoras utilizará el negocio?** — PARCIAL.
-Se priorizan impresoras térmicas de 58 o 80 mm; el modelo exacto y la posibilidad de impresión directa deberán probarse.
-
-Nota: El navegador puede requerir diálogo de impresión o componente local.
-
-**05.09 ¿Cuál es la condición tributaria de MyA?** — PENDIENTE.
-La condición fiscal, el punto de venta y los requisitos de integración todavía deben consultarse al contador.
-
-La validación pendiente corresponde a la habilitación fiscal posterior.
+**05.08 ¿Se imprimirá el comprobante interno?** — PENDIENTE.
+Si se aprueba la impresión, validar con hardware real el modelo, ancho de 58 u 80 mm y modo de entrega mediante diálogo o impresión directa. Ver P-15.
 
 **05.10 ¿Cómo se adjuntan comprobantes de compras y pagos?** — CONFIRMADO.
 Se admiten imágenes opcionales comprimidas, vinculadas a la compra o al pago y con acceso restringido. Se consultan desde la auditoría avanzada. Adjuntar una imagen por sí solo no confirma la acreditación de un pago.
@@ -199,7 +177,7 @@ Después del MVP. Hasta entonces se deberá definir un procedimiento manual de c
 ## 08. Conectividad, disponibilidad y continuidad
 
 **08.01 ¿Dónde residirá inicialmente el sistema?** — CONFIRMADO.
-Se conservan el servidor Linux antiX, la infraestructura y las conexiones actuales. La aplicación usa su conexión habitual. El acceso mediante `sudo` queda reservado para operaciones administrativas autorizadas. El estado operativo y las mediciones de capacidad se registran en [infraestructura](infraestructura.md).
+Se conservan el servidor Linux antiX, la infraestructura y las conexiones actuales. La aplicación usa su conexión habitual. El acceso mediante `sudo` queda reservado para operaciones administrativas autorizadas. El estado operativo y las mediciones de capacidad se registran en [infraestructura](../sistema/infraestructura.md).
 
 **08.02 ¿Cómo accederán las sucursales sin abrir puertos?** — PARCIAL.
 Publicación actual documentada mediante Cloudflare Tunnel temporal. Se conserva la propuesta de dominio y túnel permanente para una URL estable.
@@ -224,7 +202,7 @@ Identificadores, idempotencia, reservas, conciliación y responsables de revisar
 ## 09. Infraestructura, copias y crecimiento
 
 **09.01 ¿Cómo se respaldarán los datos?** — PARCIAL.
-El respaldo manual validado se registra en [infraestructura](infraestructura.md#respaldos-y-recuperación). Quedan por definir la cobertura automática, la copia externa y el ensayo de restauración.
+El respaldo manual validado se registra en [infraestructura](../sistema/infraestructura.md#respaldos-y-recuperación). Quedan por definir la cobertura automática, la copia externa y el ensayo de restauración.
 
 **09.02 ¿Qué protección eléctrica se instalará?** — PENDIENTE.
 La compra de una UPS permanece sin definir.
@@ -239,14 +217,14 @@ Todavía no se eligió ni registró el dominio definitivo.
 La solución deberá ser portable para ampliar la computadora o migrar a otro servidor o VPS sin rehacer la aplicación.
 
 **09.06 ¿Qué tecnologías están confirmadas?** — CONFIRMADO.
-TypeScript en toda la aplicación. Frontend con React, Vite, Tailwind CSS y shadcn/ui. Backend con Node.js LTS y Fastify, con MariaDB como base de datos. Vitest y Playwright para pruebas. La arquitectura será modular, sin imponer MVC ni microservicios. Las versiones exactas y la compatibilidad se validarán en arquitectura técnica.
+TypeScript en toda la aplicación. Frontend con React, Vite, Tailwind CSS y shadcn/ui. Backend con Node.js LTS y Fastify, con MariaDB como base de datos. Vitest y Playwright para pruebas. El monolito modular separa responsabilidades por funcionalidad. Las versiones exactas y la compatibilidad se validarán en [arquitectura técnica](../sistema/arquitectura.md).
 
 
 
 ## 10. Dashboard, reportes y dólar
 
 **10.01 ¿Qué necesita ver el administrador al entrar?** — CONFIRMADO.
-Resumen diario por sucursal con ventas, caja, stock bajo, últimas operaciones y actividad de empleados. El seguimiento de facturas corresponde a la etapa fiscal posterior.
+Resumen diario por sucursal con ventas, caja, stock bajo, últimas operaciones y actividad de empleados.
 
 **10.02 ¿Qué reportes están incluidos en la primera versión?** — CONFIRMADO.
 Reportes operativos básicos de ventas, cobros, caja y existencias. Las estadísticas comerciales avanzadas quedan fuera del alcance contratado.
@@ -258,11 +236,11 @@ Se relevó una cotización informativa con fecha, hora y fuente. Queda por defin
 ## 11. Entrega inicial y alcance posterior
 
 **11.01 ¿Qué contiene el MVP?** — CONFIRMADO.
-El MVP `0.0.1` comprende la operación de mostrador, la gestión de sucursales, perfiles y productos, el inventario por lotes con entradas y ajustes, y la gestión de proveedores, ventas, cobros y cajas. Incluye gestión comercial, auditoría y configuraciones. El detalle de los acuerdos conserva sus [IDs de decisión](alcance_preliminar.md#acuerdos-aprobados).
+El MVP `0.0.1` comprende la operación de mostrador, la gestión de sucursales, perfiles y productos, el inventario por lotes con entradas y ajustes, y la gestión de proveedores, ventas, cobros y cajas. Incluye comprobantes internos, anulaciones y devoluciones, gestión comercial, auditoría y configuraciones. El detalle conserva sus [IDs de decisión](acuerdos_alcance.md#acuerdos-aprobados).
 
 **11.02 ¿Qué habilita la presentación?** — CONFIRMADO.
-La presentación prevista en 01.05 es una demostración del alcance acordado. El uso comercial requiere cumplir las [condiciones de salida](alcance_preliminar.md#condiciones-de-salida), incluida la validación fiscal por separado.
+La presentación prevista en 01.05 demuestra el alcance acordado. El uso comercial requiere cumplir las [condiciones de salida](acuerdos_alcance.md#condiciones-de-salida).
 
 
 **11.03 ¿Qué queda fuera del MVP?** — CONFIRMADO.
-Las [exclusiones y evaluaciones posteriores](alcance_preliminar.md#exclusiones-del-mvp) definen el límite de la primera entrega. Las devoluciones totales y parciales están incluidas según el punto 03.05.
+Las [exclusiones y evaluaciones posteriores](acuerdos_alcance.md#exclusiones-del-mvp) definen el límite de la primera entrega.

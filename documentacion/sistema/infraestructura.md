@@ -33,7 +33,7 @@ Infraestructura de `ferreteria_mya` en `dogoantix`. Las comprobaciones operativa
 - Acceso de desarrollo dentro del servidor por TCP con `/opt/lampp/bin/mysql -h 127.0.0.1 -u ferreteria_dev -p ferreteria_mya`. `ferreteria_app` tiene lectura y escritura de datos. `ferreteria_dev` tiene además `CREATE`, `ALTER` e `INDEX` según el registro de permisos. La cuenta individual probada carecía de `DROP`.
 - Acceso administrativo puntual autorizado por Nahuel y comprobado por SSH a `dogoantix` y `sudo -v`. MariaDB aceptó la sesión como `root` mediante `/var/lib/mysql-xampp/mysql.sock`. Para una intervención autorizada, el cliente es `sudo /opt/lampp/bin/mysql --protocol=SOCKET --socket=/var/lib/mysql-xampp/mysql.sock --user=root ferreteria_mya`. Las cuentas de la aplicación y de desarrollo conservan su acceso habitual por TCP.
 - El 09/12/2026 se confirmaron 16 tablas. Tras validar el respaldo, se eliminaron 15 en orden de dependencia con las comprobaciones de claves foráneas activas. Una nueva conexión confirmó que solo queda `_migraciones`, con su estructura, índices y único registro intactos, `002_crear_base_erp_ferreteria.sql`.
-- [`database/schema.sql`](../database/schema.sql) solo define `_migraciones`. El actualizador registra los archivos de `database/migraciones/NNN_descripcion.sql`, pero el SQL de la migración registrada no está en el repositorio actual. Queda pendiente reconciliar el historial y el esquema de negocio antes de aprobar nuevas migraciones.
+- [`database/schema.sql`](../../database/schema.sql) solo define `_migraciones`. El actualizador registra los archivos de `database/migraciones/NNN_descripcion.sql`. El SQL de la migración registrada no está en el repositorio actual. Queda pendiente reconciliar el historial y el esquema de negocio antes de aprobar nuevas migraciones.
 
 ## Cloudflare Tunnel
 
@@ -59,6 +59,6 @@ Infraestructura de `ferreteria_mya` en `dogoantix`. Las comprobaciones operativa
 
 ## Pendientes
 
-- Capacidad. Medir el rendimiento con el catálogo, la concurrencia y el volumen previstos en la [matriz de requerimientos](requerimientos.md). Comprobar salud del almacenamiento, ancho de banda de subida y estabilidad del servicio.
+- Capacidad. Medir el rendimiento con el catálogo, la concurrencia y el volumen previstos en la [matriz de requerimientos](../analisis/requerimientos.md). Comprobar salud del almacenamiento, ancho de banda de subida y estabilidad del servicio. Validar compatibilidad del runtime en un entorno aislado según la [arquitectura](arquitectura.md#compatibilidad-por-comprobar).
 - Recuperación. Definir y comprobar copias automáticas, retención, cifrado y una copia fuera del servidor. Ensayar la restauración en una instalación separada y acordar los tiempos de recuperación.
 - Seguridad y continuidad. Rotar las credenciales expuestas en versiones anteriores y revisar los accesos por entorno y el alcance de `0.0.0.0:8082`. Mantener el puerto `3306` fuera del acceso público. Verificar HTTP 404 para documentación, SQL y archivos de entorno. Acordar el túnel permanente y comprobar la recuperación de PHP y del túnel después de un reinicio planificado.
