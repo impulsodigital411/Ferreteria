@@ -7,9 +7,9 @@ Acuerdos D-01 a D-15 consolidados en el maestro revisión 0.4 y confirmados al c
 | ID | Tema | Alcance aprobado |
 |---|---|---|
 | D-01 | MVP y comprobantes | MVP `0.0.1` con demostración prevista para el 02/01/2027. Incluye comprobantes internos de venta vinculados a la operación. El formato y el medio de entrega quedan por definir. |
-| D-02 | Roles y permisos | Administrador con acceso completo. Vendedor, Encargado y Depósito son perfiles predeterminados configurables. Se admiten perfiles personalizados y permisos individuales por módulo y acción, incluido el cobro. |
+| D-02 | Roles y permisos | Administrador con acceso completo y acciones reservadas. Vendedor, Encargado y Depósito son perfiles predeterminados configurables. Rige primero la regla individual, después la del perfil y, en su ausencia, la denegación. Las restricciones del Administrador de sistema tienen prioridad. Vendedor y Encargado pueden cobrar según la [matriz inicial aprobada](../sistema/permisos.md#matriz-inicial-aprobada). |
 | D-03 | Sucursales | Sucursales administrables y ampliables. La sede activa es única y visible en cada sesión. El cambio se limita a sedes autorizadas y el administrador puede reasignar empleados. |
-| D-04 | Consulta de stock | Stock independiente por sucursal. La consulta de otras sedes es configurable y está habilitada por defecto. |
+| D-04 | Consulta de stock | Stock independiente por sucursal. La consulta de otras sedes es configurable y está habilitada por defecto. El Vendedor recibe ese permiso inicial, sujeto a la configuración del negocio y a la asignación a la sucursal consultada. |
 | D-05 | Precio por sucursal | Precio general vigente por producto, con excepciones configurables por sede y conservación del precio aplicado en venta. |
 | D-06 | Gestión comercial | Costos, márgenes, sugerencias de precios y ajustes masivos con vista previa y registro. |
 | D-07 | Auditoría | Incluida en el sistema base. Vista simple global y operativa. Vista avanzada de movimientos, responsables, históricos, detalles y comprobantes. |
@@ -36,7 +36,7 @@ Varias cajas independientes por sede, apertura y cierre manual con permiso y cob
 | Referencia | Qué validar |
 |---|---|
 | D-01, P-15 y P-18 | Formato, leyenda, consulta y medio de entrega del comprobante interno. Dispositivo e impresión si corresponde. Criterios de aceptación de la demostración. |
-| D-02, D-03, D-04 y D-13 | Plantillas iniciales, política entre permisos de perfiles e individuales y visibilidad de stock externo por autorización. |
+| D-02, D-03 y D-13 | Reglas de delegación y protección del último Administrador en las operaciones de cuentas. |
 | D-06 y P-08/P-11 | Costo de referencia para sugerencias, filtros y circuito de aprobación de ajustes. |
 | D-08 | Formatos, compresión legible, tamaño, almacenamiento, acceso y retención de adjuntos. |
 | D-09 y P-08 | Identificación física y selección de lote y valorización de devoluciones. El costo se conserva por lote. Quedan abiertos los mecanismos, sin imponer FIFO ni promedio. |

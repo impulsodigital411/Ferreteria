@@ -22,6 +22,9 @@ La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparac
 - [Modelo conceptual de datos](documentacion/sistema/modelo_datos.md)
 - [Base de datos, diccionario y migraciones](documentacion/sistema/base_datos.md)
 - [API base y conexión a MariaDB](documentacion/sistema/api.md)
+- [Autenticación y sesiones](documentacion/sistema/autenticacion.md)
+- [Permisos y sucursal activa](documentacion/sistema/permisos.md)
+- [Auditoría transversal](documentacion/sistema/auditoria.md)
 - [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
 - [Plan de pruebas](documentacion/sistema/plan_pruebas.md)
 
