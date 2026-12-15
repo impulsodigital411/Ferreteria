@@ -1,0 +1,31 @@
+export const PERFIL_ADMINISTRADOR = 'administrador';
+
+export const CATALOGO_PERMISOS = {
+  'permisos.administrar': { alcance: 'administrativo', descripcion: 'Administrar concesiones y restricciones' },
+  'perfiles.consultar': { alcance: 'global', descripcion: 'Consultar perfiles' },
+  'sucursales.administrar': { alcance: 'global', descripcion: 'Administrar sucursales' },
+  'sucursales.reasignar': { alcance: 'administrativo', descripcion: 'Reasignar usuarios a sucursales' },
+  'configuraciones.editar': { alcance: 'sucursal', descripcion: 'Editar configuración de la sucursal activa' },
+  'catalogo.consultar': { alcance: 'sucursal', descripcion: 'Consultar el catálogo operativo' },
+  'inventario.consultar': { alcance: 'sucursal', descripcion: 'Consultar existencias de la sucursal activa' },
+  'inventario.consultar_otras_sucursales': { alcance: 'stock_externo', descripcion: 'Consultar existencias de otra sucursal autorizada' },
+  'inventario.ajustar': { alcance: 'sucursal', descripcion: 'Ajustar inventario de la sucursal activa' },
+  'ventas.registrar': { alcance: 'sucursal', descripcion: 'Registrar ventas en la sucursal activa' },
+  'caja.cobrar': { alcance: 'sucursal', descripcion: 'Cobrar en la sucursal activa' },
+  'costos.consultar': { alcance: 'sucursal', descripcion: 'Consultar costos de la sucursal activa' },
+  'ganancias.consultar': { alcance: 'sucursal', descripcion: 'Consultar ganancias de la sucursal activa' },
+  'auditoria.consultar_simple': { alcance: 'sucursal', descripcion: 'Consultar información operativa de auditoría' },
+  'auditoria.consultar_avanzada': { alcance: 'sucursal', descripcion: 'Consultar movimientos y detalles de auditoría' },
+  'auditoria.consultar_global': { alcance: 'global', descripcion: 'Consultar auditoría de alcance global junto con el permiso de la vista' },
+} as const;
+
+export type ClavePermiso = keyof typeof CATALOGO_PERMISOS;
+export type EfectoPermiso = 'conceder' | 'denegar';
+
+export function esClavePermiso(valor: unknown): valor is ClavePermiso {
+  return typeof valor === 'string' && Object.hasOwn(CATALOGO_PERMISOS, valor);
+}
+
+export function esEfectoPermiso(valor: unknown): valor is EfectoPermiso {
+  return valor === 'conceder' || valor === 'denegar';
+}

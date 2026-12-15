@@ -6,13 +6,15 @@ Registrar por ejecución responsable, fecha, versión o commit, caso, resultado 
 
 ## Base segura
 
-La implementación de HU-01 verificó `ACC-01` y la parte de sesiones independientes y revocación de `ACC-04` en MariaDB local aislada. También comprobó el rechazo de una sucursal ajena al iniciar sesión. Las pruebas del motor de permisos y del cambio de sucursal siguen en sus respectivos casos. [Pruebas de autenticación](autenticacion.md#pruebas-locales).
+La implementación de HU-01 verificó `ACC-01` y la parte de sesiones independientes y revocación de `ACC-04` en MariaDB local aislada. También comprobó el rechazo de una sucursal ajena al iniciar sesión. [Pruebas de autenticación](autenticacion.md#pruebas-locales).
+
+El motor de permisos verificó `ACC-02`, `ACC-03`, el rechazo de escalamiento de `ACC-06` dentro de la administración reservada, y el registro de cambios de permisos de `AUD-00`. Quedan pendientes las reglas de delegación y último administrador, el cambio de sucursal y la auditoría de otras operaciones cuando se incorporen sus módulos. [Pruebas de permisos y auditoría](permisos.md#pruebas-locales).
 
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |
 | ACC-01 | Login válido e inválido, logout, sesión expirada | Identidad correcta, rechazo genérico, revocación efectiva |
 | ACC-02 | Usuario sin permiso llama API directa de costos/administración | 403 o recurso no visible. Ningún dato sensible |
-| ACC-03 | Perfil concede, excepción deniega. Retirar permiso durante sesión | Aplicar la política de precedencia y revocación que apruebe el equipo. |
+| ACC-03 | Concesión individual sobre perfil que deniega, denegación individual sobre perfil que concede y retiro de permiso durante la sesión | Aplicar primero la regla individual y denegar si faltan ambas. Mantener las acciones reservadas al Administrador y hacer efectivo el retiro en la petición siguiente. |
 | SED-01 | Empleado A solicita B sin permiso. Autorizado cambia sede | Rechazo del primero. Segundo opera solo en sede activa |
 | ACC-04 | Dos sesiones PC/celular, revocar una y cambiar permiso | Cada sesión se identifica por separado. Revocar una sesión y retirar un permiso según la política acordada. RNF-04 y RF-USR-04. |
 | ACC-05 | Intentar desactivar o degradar al último administrador activo | Rechazo sin dejar el sistema sin administrador, sujeto a ratificación de esta regla. D-02. |

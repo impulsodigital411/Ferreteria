@@ -26,6 +26,7 @@ async function conectarAdministrador(puerto: number, contrasena: string, proceso
     try {
       return await mariadb.createConnection({
         host: '127.0.0.1', port: puerto, user: 'root', password: contrasena,
+        charset: 'utf8mb4',
         connectTimeout: 300, socketTimeout: 60_000, multipleStatements: true, logParam: false,
       });
     } catch {

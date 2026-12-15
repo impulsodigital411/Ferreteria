@@ -10,7 +10,7 @@ Se propone InnoDB, IDs `BIGINT`, claves foráneas, fechas en UTC con presentaci�
 | --- | --- | --- |
 | sucursales | id, nombre, estado | código único. No borrar historial |
 | usuarios, perfiles, permisos | Identidad, hash, estado, catálogo de acciones y un perfil obligatorio por usuario. | Usuario único y permiso por módulo y acción. Un perfil admite varios usuarios y se conserva mientras tenga usuarios asignados. |
-| perfil_permisos, usuario_permisos | perfil/usuario + permiso, efecto | par único. Política de precedencia por validar |
+| perfil_permisos, usuario_permisos | perfil/usuario + permiso, efecto | Par único. La regla individual prevalece sobre la del perfil dentro de los límites del Administrador de sistema. |
 | usuario_sucursales, sesiones | usuario + sede autorizada. Sesión, sede activa, expiración, revocación | par único. Token hash único. Revocar al quitar acceso |
 | categorias, marcas, unidades | nombre, unidad base, escala permitida | claves normalizadas. Conservar referencias |
 | productos, variantes | producto base, variante vendible, código interno, unidad, estado | código interno único. No un producto por lote |
@@ -72,7 +72,7 @@ El comprobante interno pertenece al flujo de venta. Queda por definir si se deri
 - **Lotes.** El mecanismo físico sigue abierto. Etiqueta por contenedor o estante y selección verificada de lote son propuestas. Si una mezcla impide identificarlo, resolver la operación física antes de asignar un costo. La regla acordada prescinde de imponer FIFO o costo promedio.
 - **Devoluciones.** Validar el límite acumulado por renglón y salida, el importe original y el reintegro disponible. Conservar la venta y registrar devoluciones, reintegros, efectos sobre el saldo y auditoría juntos. Reingreso al lote original, cuarentena de dañados y caja de reintegro requieren política aprobada.
 - **Caja.** Registrar apertura, cobros, movimientos y cierre con actor y sede. Se propone una apertura vigente por caja y control de concurrencia entre cierre y cobro. La conciliación se realiza por medio. Diferencias y reaperturas quedan en P-13.
-- **Datos y acceso.** Validar ámbito de la sede en API y proteger vínculos mediante restricciones y transacciones. Los adjuntos son privados. Los permisos individuales pueden conceder o restringir acciones. La precedencia de permisos y las reglas de retención siguen abiertas.
+- **Datos y acceso.** Validar ámbito de la sede en API y proteger vínculos mediante restricciones y transacciones. Los adjuntos son privados. Los permisos individuales pueden conceder o restringir acciones según la [precedencia aprobada](permisos.md#precedencia-aprobada). Las reglas de retención siguen abiertas.
 
 ## Evolución del esquema
 

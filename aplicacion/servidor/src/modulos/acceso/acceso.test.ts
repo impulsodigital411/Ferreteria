@@ -46,10 +46,10 @@ describe.runIf(Boolean(binarios))('autenticación con MariaDB local aislada', ()
   beforeAll(async () => {
     base = await iniciarMariaDbDePruebas(binarios!);
     const administrador = base.administrador;
-    await administrador.query("INSERT INTO perfiles (id, codigo, nombre, activo) VALUES (1, 'VENTA', 'Venta', 1), (2, 'BAJA', 'Baja', 0)");
+    await administrador.query("INSERT INTO perfiles (id, codigo, nombre, activo) VALUES (101, 'VENTA', 'Venta', 1), (102, 'BAJA', 'Baja', 0)");
     await administrador.query("INSERT INTO sucursales (id, codigo, nombre, activa) VALUES (1, 'CENTRO', 'Centro', 1), (2, 'NORTE', 'Norte', 1), (3, 'BAJA', 'Baja', 0)");
 
-    for (const [id, nombre, perfil, activo] of [[1, 'ana', 1, 1], [2, 'inactivo', 1, 0], [3, 'perfil-baja', 2, 1], [4, 'multiple', 1, 1]] as const) {
+    for (const [id, nombre, perfil, activo] of [[1, 'ana', 101, 1], [2, 'inactivo', 101, 0], [3, 'perfil-baja', 102, 1], [4, 'multiple', 101, 1]] as const) {
       await administrador.query('INSERT INTO usuarios (id, nombre_usuario, nombre, perfil_id, activo, contrasena_hash) VALUES (?, ?, ?, ?, ?, ?)',
         [id, nombre, nombre, perfil, activo, await crearHashContrasena(contrasenaFicticia)]);
     }
@@ -88,7 +88,7 @@ describe.runIf(Boolean(binarios))('autenticación con MariaDB local aislada', ()
     expect(respuesta.json()).toEqual({
       ok: true,
       usuario: { id: '1', nombreUsuario: 'ana', nombre: 'ana' },
-      perfil: { id: '1', codigo: 'VENTA', nombre: 'Venta' },
+      perfil: { id: '101', codigo: 'VENTA', nombre: 'Venta' },
       sucursalActiva: { id: '1', codigo: 'CENTRO', nombre: 'Centro' },
     });
     const huella = huellaCookie(cookie);
@@ -181,7 +181,7 @@ describe.runIf(Boolean(binarios))('autenticación con MariaDB local aislada', ()
 
   it.each([
     ['usuario', 'UPDATE usuarios SET activo = ? WHERE id = 1', [0, 1]],
-    ['perfil', 'UPDATE perfiles SET activo = ? WHERE id = 1', [0, 1]],
+    ['perfil', 'UPDATE perfiles SET activo = ? WHERE id = 101', [0, 1]],
     ['sucursal', 'UPDATE sucursales SET activa = ? WHERE id = 1', [0, 1]],
     ['asignación', 'UPDATE usuario_sucursales SET revocada_en = ? WHERE usuario_id = 1 AND sucursal_id = 1', [new Date(), null]],
   ] as const)('revalida %s en cada consulta', async (_caso, cambio, valores) => {

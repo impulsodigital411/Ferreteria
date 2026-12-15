@@ -5,7 +5,10 @@ import { cargarConfiguracion } from './configuracion/configuracion.js';
 import { crearConexion } from './infraestructura/conexion.js';
 import { registrarErroresHttp, responderErrorHttp } from './infraestructura/errores-http.js';
 import { registrarRutaSalud } from './rutas/ruta-salud.js';
-import { CABECERA_CSRF, registrarRutasAcceso } from './modulos/acceso/rutas-acceso.js';
+import { registrarRutasAcceso } from './modulos/acceso/rutas-acceso.js';
+import { crearServicioSesiones } from './modulos/acceso/sesiones.js';
+import { CABECERA_CSRF } from './modulos/acceso/solicitud-acceso.js';
+import { crearGuardasPermisos } from './modulos/permisos/guardas.js';
 
 export async function construirServidor(configuracion = cargarConfiguracion()) {
   const servidor = Fastify({
@@ -30,6 +33,8 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   });
   if (!configuracion.baseDatos) servidor.log.warn('Configuración de MariaDB ausente o inválida');
   servidor.addHook('onClose', () => conexion.cerrar());
+  const sesiones = crearServicioSesiones(conexion, configuracion.acceso);
+  servidor.decorate('permisos', crearGuardasPermisos(conexion, sesiones, configuracion));
 
   await servidor.register(cors, {
     origin: [configuracion.origenInterfaz],
@@ -41,7 +46,7 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   registrarErroresHttp(servidor);
   registrarRutaSalud(servidor, conexion);
   await servidor.register(async (modulo) => {
-    registrarRutasAcceso(modulo, conexion, configuracion);
+    registrarRutasAcceso(modulo, sesiones, configuracion);
   }, { prefix: '/api/v1/acceso' });
 
   return { servidor, configuracion };

@@ -35,6 +35,8 @@ function contextoPublico(fila: FilaSesion) {
   };
 }
 
+export type ContextoSesion = ReturnType<typeof contextoPublico>;
+
 async function leerSesionActiva(consultar: Consultar, huella: Buffer, duracionMaximaMinutos: number) {
   const [fila] = await consultar<FilaSesion[]>(`
     SELECT CAST(u.id AS CHAR) AS usuario_id, u.nombre_usuario, u.nombre AS usuario_nombre,
@@ -104,21 +106,26 @@ export function crearServicioSesiones(conexion: ConexionBaseDatos, configuracion
     return { token, sesion };
   }
 
-  async function obtener(token: string) {
+  async function obtenerEnTransaccion(consultar: Consultar, token: string) {
     const huella = huellaToken(token);
-    return conexion.enTransaccion(async (consultar) => {
-      const fila = await leerSesionActiva(consultar, huella, duracionMaximaMinutos);
-      if (!fila) return null;
+    const fila = await leerSesionActiva(consultar, huella, duracionMaximaMinutos);
+    if (!fila) return null;
 
-      const { affectedRows } = await consultar<{ affectedRows: number }>(`
-        UPDATE sesiones
-        SET expira_en = LEAST(TIMESTAMPADD(MINUTE, ?, creada_en), TIMESTAMPADD(MINUTE, ?, UTC_TIMESTAMP(6)))
-        WHERE token_hash = ? AND expira_en > UTC_TIMESTAMP(6)
-          AND TIMESTAMPADD(MINUTE, ?, creada_en) > UTC_TIMESTAMP(6)`,
-      [duracionMaximaMinutos, inactividadMinutos, huella, duracionMaximaMinutos]);
-      return affectedRows === 1 ? contextoPublico(fila) : null;
-    });
+    const { affectedRows } = await consultar<{ affectedRows: number }>(`
+      UPDATE sesiones
+      SET expira_en = LEAST(TIMESTAMPADD(MINUTE, ?, creada_en), TIMESTAMPADD(MINUTE, ?, UTC_TIMESTAMP(6)))
+      WHERE token_hash = ? AND expira_en > UTC_TIMESTAMP(6)
+        AND TIMESTAMPADD(MINUTE, ?, creada_en) > UTC_TIMESTAMP(6)`,
+    [duracionMaximaMinutos, inactividadMinutos, huella, duracionMaximaMinutos]);
+    return affectedRows === 1 ? contextoPublico(fila) : null;
   }
 
-  return { iniciar, obtener, cerrar: (token: string) => revocar(conexion.consultar, token) };
+  return {
+    iniciar,
+    obtener: (token: string) => conexion.enTransaccion((consultar) => obtenerEnTransaccion(consultar, token)),
+    obtenerEnTransaccion,
+    cerrar: (token: string) => revocar(conexion.consultar, token),
+  };
 }
+
+export type ServicioSesiones = ReturnType<typeof crearServicioSesiones>;

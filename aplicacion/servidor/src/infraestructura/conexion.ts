@@ -3,6 +3,12 @@ import { NOMBRE_BASE_DATOS, type ConfiguracionBaseDatos } from '../configuracion
 
 export type Consultar = <Resultado>(sentencia: string, parametros?: readonly unknown[]) => Promise<Resultado>;
 
+const transaccionesActivas = new WeakSet<Consultar>();
+
+export function esTransaccionActiva(consultar: Consultar): boolean {
+  return transaccionesActivas.has(consultar);
+}
+
 class ConexionNoDisponible extends Error {
   readonly statusCode = 503;
 
@@ -57,13 +63,16 @@ export function crearConexion(configuracion: ConfiguracionBaseDatos | null, regi
 
     try {
       await conexion.beginTransaction();
+      transaccionesActivas.add(consultarEnTransaccion);
       const resultado = await operacion(consultarEnTransaccion);
+      transaccionesActivas.delete(consultarEnTransaccion);
       await conexion.commit();
       return resultado;
     } catch (error) {
       await conexion.rollback().catch(() => conexion.destroy());
       propagarErrorConexion(error);
     } finally {
+      transaccionesActivas.delete(consultarEnTransaccion);
       await conexion.release().catch(() => conexion.destroy());
     }
   }
