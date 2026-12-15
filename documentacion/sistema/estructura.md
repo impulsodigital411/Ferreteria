@@ -44,6 +44,13 @@ aplicacion/
       infraestructura/
         conexion.ts
         errores-http.ts
+      modulos/
+        acceso/
+          rutas-acceso.ts
+          sesiones.ts
+          contrasenas.ts
+          acceso.test.ts
+          mariadb-pruebas.ts
       rutas/
         ruta-salud.ts
   interfaz/
@@ -84,6 +91,7 @@ tsconfig.base.json
 - `aplicacion/servidor/src/configuracion/` carga la configuración HTTP y las credenciales privadas de MariaDB, con pruebas de lectura literal y precedencia.
 - `aplicacion/servidor/src/infraestructura/` contiene el pool y el formato común de errores HTTP.
 - `aplicacion/servidor/src/rutas/ruta-salud.ts` registra la salud general y la comprobación de MariaDB. Las pruebas de integración en `servidor.test.ts` usan `inject` y simulan indisponibilidad con un socket local. [Contrato y pruebas de la API](api.md).
+- `aplicacion/servidor/src/modulos/acceso/` implementa el ingreso, la consulta de identidad y el cierre de sesiones individuales. Incluye pruebas contra una instancia local temporal de MariaDB. [Autenticación y sesiones](autenticacion.md).
 - `aplicacion/interfaz/src/punto-entrada.tsx`: montaje React y carga de estilos.
 - `aplicacion/interfaz/src/Aplicacion.tsx`: pantalla inicial mínima de verificación.
 - `aplicacion/interfaz/src/componentes/ui/tarjeta.tsx`: componente base estilo shadcn/ui.

@@ -19,8 +19,19 @@ El servidor genera un UUID por solicitud y lo devuelve en `X-Request-ID`. Los er
 | 403 | `acceso_denegado` | Permisos insuficientes |
 | 404 | `no_encontrado` | Ruta no encontrada |
 | 409 | `conflicto` | Conflicto con el estado del recurso |
+| 429 | `demasiados_intentos` | Límite de intentos de ingreso |
 | 500 | `error_interno` | Error inesperado |
 | 503 | `servicio_no_disponible` | Dependencia temporalmente indisponible |
+
+## Acceso
+
+| Ruta | Respuesta principal |
+|---|---|
+| `POST /api/v1/acceso/login` | HTTP 200 con identidad, sucursal activa y cookie de sesión. |
+| `POST /api/v1/acceso/logout` | HTTP 204 después de cerrar la sesión presentada. |
+| `GET /api/v1/acceso/sesion` | HTTP 200 con el contexto autenticado vigente o HTTP 401 si la sesión no es válida. |
+
+Las tres rutas requieren la cabecera `X-Proteccion-CSRF`. Las operaciones POST verifican el origen configurado. [Contrato de acceso, cookies y límites](autenticacion.md#contrato-http).
 
 ## Conexión y configuración
 

@@ -1,6 +1,24 @@
 import mariadb from 'mariadb';
 import { NOMBRE_BASE_DATOS, type ConfiguracionBaseDatos } from '../configuracion/configuracion.js';
 
+export type Consultar = <Resultado>(sentencia: string, parametros?: readonly unknown[]) => Promise<Resultado>;
+
+class ConexionNoDisponible extends Error {
+  readonly statusCode = 503;
+
+  constructor() {
+    super('Conexión a MariaDB no disponible');
+  }
+}
+
+function propagarErrorConexion(error: unknown): never {
+  if (error && typeof error === 'object' && (('fatal' in error && error.fatal === true)
+    || ('code' in error && error.code === 'ER_GET_CONNECTION_TIMEOUT'))) {
+    throw new ConexionNoDisponible();
+  }
+  throw error;
+}
+
 export function crearConexion(configuracion: ConfiguracionBaseDatos | null, registrarFallo: () => void) {
   const pool = configuracion && mariadb.createPool({
     host: configuracion.host,
@@ -20,10 +38,34 @@ export function crearConexion(configuracion: ConfiguracionBaseDatos | null, regi
   pool?.on('error', registrarFallo);
   let cierre: Promise<void> | undefined;
 
-  async function consultar<Resultado>(sentencia: string, parametros: readonly unknown[] = []): Promise<Resultado> {
-    if (!pool || !configuracion || cierre) throw new Error('Conexión a MariaDB no disponible');
+  function obtenerPool() {
+    if (!pool || cierre) throw new ConexionNoDisponible();
+    return pool;
+  }
 
-    return pool.query<Resultado>({ sql: sentencia, timeout: configuracion.tiempoConsultaMs }, parametros);
+  const tiempoConsulta = configuracion?.tiempoConsultaMs;
+
+  async function consultar<Resultado>(sentencia: string, parametros: readonly unknown[] = []): Promise<Resultado> {
+    return obtenerPool().query<Resultado>({ sql: sentencia, timeout: tiempoConsulta }, parametros).catch(propagarErrorConexion);
+  }
+
+  async function enTransaccion<Resultado>(operacion: (consultarEnTransaccion: Consultar) => Promise<Resultado>): Promise<Resultado> {
+    const conexion = await obtenerPool().getConnection().catch(() => { throw new ConexionNoDisponible(); });
+    const consultarEnTransaccion: Consultar = (sentencia, parametros = []) => {
+      return conexion.query({ sql: sentencia, timeout: tiempoConsulta }, parametros);
+    };
+
+    try {
+      await conexion.beginTransaction();
+      const resultado = await operacion(consultarEnTransaccion);
+      await conexion.commit();
+      return resultado;
+    } catch (error) {
+      await conexion.rollback().catch(() => conexion.destroy());
+      propagarErrorConexion(error);
+    } finally {
+      await conexion.release().catch(() => conexion.destroy());
+    }
   }
 
   async function comprobarDisponibilidad(): Promise<boolean> {
@@ -38,7 +80,7 @@ export function crearConexion(configuracion: ConfiguracionBaseDatos | null, regi
     return cierre ??= pool?.end() ?? Promise.resolve();
   }
 
-  return { consultar, comprobarDisponibilidad, cerrar };
+  return { consultar, enTransaccion, comprobarDisponibilidad, cerrar };
 }
 
 export type ConexionBaseDatos = ReturnType<typeof crearConexion>;

@@ -38,7 +38,7 @@ Los IDs nuevos son `BIGINT UNSIGNED`. Las fechas nuevas de creación, asignació
 | `usuarios.perfil_id` | `BIGINT UNSIGNED`, FK obligatoria | Perfil existente del usuario. Varios usuarios pueden referenciar el mismo perfil. |
 | `usuarios.nombre_usuario` | `VARCHAR(100)`, obligatorio y único | Identificador no vacío de ingreso. La colación de la tabla compara sin distinguir mayúsculas. |
 | `usuarios.nombre` | `VARCHAR(120)`, obligatorio | Nombre visible no vacío. |
-| `usuarios.contrasena_hash` | `VARCHAR(255)` ASCII binario, obligatorio | Hash codificado no vacío. El algoritmo y sus parámetros pertenecen a la política de autenticación. |
+| `usuarios.contrasena_hash` | `VARCHAR(255)` ASCII binario, obligatorio | Huella `scrypt` codificada con versión y sal aleatoria. |
 | `usuarios.activo` | `TINYINT UNSIGNED`, obligatorio, inicial `1` | Baja lógica o usuario habilitado. Admite `0` o `1`. |
 | `usuarios.creado_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Alta del usuario. |
 | `perfil_permisos.perfil_id` | `BIGINT UNSIGNED`, parte de PK y FK | Perfil destinatario. |
@@ -60,9 +60,9 @@ Los IDs nuevos son `BIGINT UNSIGNED`. Las fechas nuevas de creación, asignació
 | `sesiones.usuario_id` | `BIGINT UNSIGNED`, obligatorio, parte de FK | Titular de la sesión. |
 | `sesiones.sucursal_activa_id` | `BIGINT UNSIGNED`, obligatorio, parte de FK | Única sede activa de la sesión. Junto al usuario referencia la asignación. |
 | `sesiones.token_hash` | `VARBINARY(64)`, obligatorio y único | Huella binaria de 32 a 64 bytes. El token original permanece fuera de la base. |
-| `sesiones.creada_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Inicio de sesión. |
-| `sesiones.expira_en` | `DATETIME(6)`, obligatorio | Vencimiento estrictamente posterior al inicio. |
-| `sesiones.revocada_en` | `DATETIME(6)`, opcional | Finalización por revocación, en una fecha igual o posterior al inicio. |
+| `sesiones.creada_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Inicio de sesión y referencia del límite absoluto. |
+| `sesiones.expira_en` | `DATETIME(6)`, obligatorio | Vencimiento por actividad, renovable hasta el límite absoluto y posterior al inicio. |
+| `sesiones.revocada_en` | `DATETIME(6)`, opcional | Cierre o reemplazo de la sesión, en una fecha igual o posterior al inicio. |
 
 ### Configuraciones y auditoría
 
@@ -108,7 +108,7 @@ erDiagram
 
 - Las FK usan `RESTRICT` para proteger referencias existentes. Las tablas asociativas tienen PK compuestas por sus dos referencias.
 - Registrar el perfil antes de dar de alta al usuario. `fk_usuarios_perfil` exige un perfil existente e impide eliminarlo mientras haya usuarios asignados. La asignación admite cambios a otro perfil existente.
-- Una sesión solo puede apuntar a un par usuario y sucursal registrado. Para operar, el futuro servicio verifica vigencia de la sesión, usuario activo, sede activa y asignación sin revocar. La revocación de una asignación y sus sesiones se registra en una transacción y conserva las filas históricas.
+- Una sesión apunta a un par usuario y sucursal registrado. El servicio comprueba vigencia, usuario activo, perfil activo, sede activa y asignación vigente antes de renovar la sesión. El cierre conserva la fila histórica y registra la revocación. [Vigencia de las sesiones](autenticacion.md#persistencia-y-vigencia).
 - La unicidad de configuraciones admite un valor general y uno por sede para la misma clave. La resolución de la configuración efectiva y las actualizaciones por versión pertenecen a la operación que la consume. No almacenar credenciales en esta tabla.
 - Los disparadores `impedir_edicion_evento` e `impedir_borrado_evento` bloquean `UPDATE` y `DELETE` en auditoría. Registrar el evento junto con la operación de negocio. Los permisos DDL quedan reservados a la cuenta de mantenimiento autorizada.
 - La precedencia entre permisos y la revocación funcional aún se validarán en la capa de autorización. La integridad referencial y los dominios de estados y efectos se comprueban en SQL.

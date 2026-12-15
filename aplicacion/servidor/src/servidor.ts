@@ -5,6 +5,7 @@ import { cargarConfiguracion } from './configuracion/configuracion.js';
 import { crearConexion } from './infraestructura/conexion.js';
 import { registrarErroresHttp, responderErrorHttp } from './infraestructura/errores-http.js';
 import { registrarRutaSalud } from './rutas/ruta-salud.js';
+import { CABECERA_CSRF, registrarRutasAcceso } from './modulos/acceso/rutas-acceso.js';
 
 export async function construirServidor(configuracion = cargarConfiguracion()) {
   const servidor = Fastify({
@@ -31,12 +32,17 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   servidor.addHook('onClose', () => conexion.cerrar());
 
   await servidor.register(cors, {
-    origin: configuracion.origenInterfaz,
+    origin: [configuracion.origenInterfaz],
+    credentials: true,
+    allowedHeaders: ['content-type', CABECERA_CSRF],
     exposedHeaders: ['x-request-id'],
   });
 
   registrarErroresHttp(servidor);
   registrarRutaSalud(servidor, conexion);
+  await servidor.register(async (modulo) => {
+    registrarRutasAcceso(modulo, conexion, configuracion);
+  }, { prefix: '/api/v1/acceso' });
 
   return { servidor, configuracion };
 }

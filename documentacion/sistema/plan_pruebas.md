@@ -6,6 +6,8 @@ Registrar por ejecución responsable, fecha, versión o commit, caso, resultado 
 
 ## Base segura
 
+La implementación de HU-01 verificó `ACC-01` y la parte de sesiones independientes y revocación de `ACC-04` en MariaDB local aislada. También comprobó el rechazo de una sucursal ajena al iniciar sesión. Las pruebas del motor de permisos y del cambio de sucursal siguen en sus respectivos casos. [Pruebas de autenticación](autenticacion.md#pruebas-locales).
+
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |
 | ACC-01 | Login válido e inválido, logout, sesión expirada | Identidad correcta, rechazo genérico, revocación efectiva |

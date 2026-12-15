@@ -122,6 +122,14 @@ it('mantiene el servicio operativo si un socket local no inicia el protocolo de 
     expect(respuesta.statusCode).toBe(503);
     expect(respuesta.json()).toMatchObject({ codigo: 'servicio_no_disponible', idSolicitud: respuesta.headers['x-request-id'] });
     expect(respuesta.payload).not.toContain('usuario_prueba');
+
+    const ingreso = await servidor.inject({
+      method: 'POST', url: '/api/v1/acceso/login',
+      headers: { origin: configuracion.origenInterfaz, 'x-proteccion-csrf': '1' },
+      payload: { nombreUsuario: 'usuario_prueba', contrasena: 'valor_de_prueba' },
+    });
+    expect(ingreso.statusCode).toBe(503);
+    expect(ingreso.json()).toMatchObject({ codigo: 'servicio_no_disponible', idSolicitud: ingreso.headers['x-request-id'] });
   } finally {
     await servidor?.close();
     for (const socket of sockets) socket.destroy();

@@ -28,6 +28,13 @@ export type ConfiguracionServidor = {
   host: string;
   origenInterfaz: string;
   baseDatos: ConfiguracionBaseDatos | null;
+  acceso: ConfiguracionAcceso;
+};
+
+export type ConfiguracionAcceso = {
+  duracionMaximaMinutos: number;
+  inactividadMinutos: number;
+  cookieSegura: boolean;
 };
 
 function leerConfiguracionLocal(archivo: string | URL): NodeJS.ProcessEnv | null {
@@ -95,10 +102,24 @@ export function cargarConfiguracion(
     throw new Error('PUERTO_SERVIDOR inválido');
   }
 
+  const origenInterfaz = entorno.ORIGEN_INTERFAZ ?? 'http://127.0.0.1:5173';
+  const origen = URL.canParse(origenInterfaz) ? new URL(origenInterfaz) : null;
+  if (!origen || !['http:', 'https:'].includes(origen.protocol) || origen.origin !== origenInterfaz) {
+    throw new Error('ORIGEN_INTERFAZ debe ser un origen HTTP o HTTPS');
+  }
+
+  const duracionMaximaMinutos = leerEnteroPositivo(entorno.ACCESO_DURACION_MAXIMA_MINUTOS ?? '720', 720);
+  const inactividadMinutos = leerEnteroPositivo(entorno.ACCESO_INACTIVIDAD_MINUTOS ?? '30', 30);
+  const cookieSegura = entorno.ACCESO_COOKIE_SEGURA ?? 'false';
+  if (!duracionMaximaMinutos || !inactividadMinutos || !['true', 'false'].includes(cookieSegura)) {
+    throw new Error('Configuración de sesiones inválida');
+  }
+
   return {
     puerto,
     host: entorno.HOST_SERVIDOR ?? '127.0.0.1',
-    origenInterfaz: entorno.ORIGEN_INTERFAZ ?? 'http://127.0.0.1:5173',
+    origenInterfaz,
     baseDatos: cargarBaseDatos(entorno, archivoLocal),
+    acceso: { duracionMaximaMinutos, inactividadMinutos, cookieSegura: cookieSegura === 'true' || origen.protocol === 'https:' },
   };
 }
