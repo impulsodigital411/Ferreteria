@@ -145,7 +145,7 @@ mariadb --defaults-file="$CONFIG_AISLADA" "$BASE_AISLADA" < database/schema.sql
 
 1. Usar una base existente autorizada y respaldada. Comprobar destino, definición y filas del registro, permisos de creación de tablas y disparadores e inventario. Antes de este incremento se espera `_migraciones` y ninguna tabla de la migración.
 2. Si el archivo figura en `_migraciones`, omitirlo en el ejecutor y verificar su estructura. Para aplicarlo, usar un único ejecutor y el archivo incremental, sin `--force`.
-3. Verificar tablas, índices, restricciones y disparadores. Registrar el nombre del archivo una sola vez tras el éxito. La migración no escribe en `_migraciones`. El actualizador ya registra los archivos. En una ejecución manual aislada sin actualizador, el operador registra el nombre exacto después de verificar el DDL.
+3. Verificar tablas, índices, restricciones y disparadores. Registrar el nombre del archivo una sola vez tras el éxito. La migración no escribe en `_migraciones`. El actualizador registra los archivos en su recorrido. En una ejecución manual autorizada, el operador registra el nombre exacto después de verificar el DDL.
 4. Ante un error, conservar el registro y revisar qué sentencias finalizaron. El DDL puede confirmar parcialmente en MariaDB. Detenerse antes de reintentar y reconciliar la estructura con una recuperación autorizada. [Confirmaciones implícitas de MariaDB](https://mariadb.com/docs/server/reference/sql-statements/transactions/sql-statements-that-cause-an-implicit-commit)
 
 ```sh
@@ -163,13 +163,24 @@ SHOW TRIGGERS;
 SELECT id, nombre, aplicada_en FROM _migraciones ORDER BY id;
 ```
 
-Para una actualización manual aislada, ejecutar `INSERT INTO _migraciones (nombre) VALUES ('003_crear_base_operativa.sql');` solo después de superar las verificaciones y si el ejecutor no registró el archivo.
+Para una actualización manual autorizada, ejecutar `INSERT INTO _migraciones (nombre) VALUES ('003_crear_base_operativa.sql');` solo después de superar las verificaciones y si el ejecutor no registró el archivo.
 
-El último estado documentado de la base compartida conserva `002_crear_base_erp_ferreteria.sql`. Su archivo histórico falta en el repositorio y su fila se conserva. La numeración candidata continúa con `003`. Una instalación limpia registra solo el esquema que realmente instala. Ver [historial operativo](infraestructura.md#mariadb-y-acceso-de-desarrolladores).
+Una instalación limpia registra solo el esquema que instala. En la base compartida se mantuvo la fila histórica de `002_crear_base_erp_ferreteria.sql`, cuyo archivo falta en el repositorio, y se agregó `003_crear_base_operativa.sql` después de verificar el DDL.
+
+### Instalación en dogoantix
+
+El 15/12/2026 se aplicó `003_crear_base_operativa.sql` de `2c17fc5` a `ferreteria_mya` en MariaDB 10.4.32. La administración usó SSH como `dogo` y `sudo` con la cuenta MariaDB `root` por socket. Antes de aplicar el SQL, se comprobó que la base solo contenía `_migraciones`. [Acceso y respaldo privado](infraestructura.md#respaldos-y-recuperación).
+
+| Comprobación | Resultado observado |
+|---|---|
+| Restauración del respaldo anterior al incremento | Completada en 0,58 s en una instancia temporal con directorio de datos y socket propios y TCP desactivado. Coincidieron la definición y la fila histórica de `_migraciones`. `CHECK TABLE` devolvió `OK`. |
+| Ensayo y aplicación de `003` | Las definiciones de las diez tablas InnoDB vacías coincidieron con las del ensayo. Se verificaron 27 índices en las tablas nuevas, 11 claves foráneas, 25 restricciones `CHECK` y 2 disparadores de auditoría. Con `_migraciones` quedaron 11 tablas. |
+| Historial | Se conservó el ID `2`, `002_crear_base_erp_ferreteria.sql`, con fecha `2026-12-03 15:08:30`. Se registró el ID `3`, `003_crear_base_operativa.sql`, con fecha `2026-12-15 15:05:27`, tras verificar la estructura. |
+| Conexión de la aplicación | `/api/health.php` devolvió HTTP 200 y confirmó `ferreteria_mya`. |
 
 ## Pruebas ejecutadas
 
-Se verificaron **11 grupos de pruebas** en MariaDB **10.4.32** de XAMPP en Windows. Se usó una instancia efímera con directorio de datos temporal, canal nombrado propio, TCP desactivado y datos ficticios. La actualización usó una fila simulada de `002_crear_base_erp_ferreteria.sql`. La comprobación de la base compartida se limitó a su evidencia documental.
+Se verificaron **11 grupos de pruebas** en MariaDB **10.4.32** de XAMPP en Windows. Se usó una instancia efímera con directorio de datos temporal, canal nombrado propio, TCP desactivado y datos ficticios. La actualización usó una fila simulada de `002_crear_base_erp_ferreteria.sql`. La verificación con el historial real está registrada en [Instalación en dogoantix](#instalación-en-dogoantix).
 
 | Caso | Resultado observado |
 |---|---|
@@ -185,7 +196,7 @@ Se verificaron **11 grupos de pruebas** en MariaDB **10.4.32** de XAMPP en Windo
 | Auditoría | Los dos disparadores rechazaron la edición y el borrado de un evento existente. |
 | UTC | La fecha de alta en UTC fue correcta con la sesión SQL en otra zona horaria. |
 
-La restauración del respaldo real, la validación de permisos en API y los casos completos de autenticación siguen en el [plan de pruebas](plan_pruebas.md).
+La recuperación integral desde otro servidor, la validación de permisos en API y los casos completos de autenticación siguen pendientes en el [plan de pruebas](plan_pruebas.md).
 
 ## Crecimiento del esquema
 

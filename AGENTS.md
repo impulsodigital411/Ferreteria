@@ -18,6 +18,13 @@
 - Mantener secretos fuera de Git y Trello, aplicar permisos mínimos y evitar el acceso HTTP a datos internos. `sudo` y las cuentas administrativas se reservan para operaciones explícitamente autorizadas. La aplicación usa su cuenta habitual.
 - Obtener autorización antes de instalar dependencias, modificar conexiones o infraestructura, aplicar migraciones compartidas o desplegar.
 
+## Acceso al servidor y migraciones
+
+- Conectarse a `dogoantix` como `dogo` con la clave SSH dedicada existente, guardada fuera del repositorio. Verificar la identidad del servidor con la huella conocida. Introducir la frase de paso y la contraseña de `sudo` únicamente en la terminal interactiva cuando se soliciten.
+- Reservar `sudo` y el usuario `root` de MariaDB por socket para intervenciones autorizadas. Mantener la cuenta habitual de la aplicación y conservar las credenciales y permisos existentes. El procedimiento está en [infraestructura](documentacion/sistema/infraestructura.md#mariadb-y-acceso-de-desarrolladores).
+- Antes de aplicar una migración compartida, confirmar el destino, el inventario y `_migraciones`. Generar un respaldo privado fuera de Git y comprobar su restauración en un entorno aislado. Ensayar el incremento sobre la copia y detener la intervención ante un fallo o una discrepancia.
+- Ejecutar únicamente el SQL incremental autorizado, con un solo ejecutor y sin `--force`. Verificar la estructura y el historial, registrar el nombre exacto una sola vez tras validar el DDL y comprobar la conexión habitual. Ante un fallo de DDL, identificar qué quedó aplicado antes de reintentar o recuperar. Conservar las migraciones y los registros históricos.
+
 ## Documentación
 
 - Organizar análisis, alcance, requerimientos e historias en `documentacion/analisis/`. Mantener arquitectura, datos, infraestructura, pruebas y documentación de funcionalidades en `documentacion/sistema/`. El [índice](README.md#índice-documental) está en el README.

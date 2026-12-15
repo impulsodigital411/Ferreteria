@@ -2,7 +2,7 @@
 
 Casos previstos del maestro 0.4. Usar un entorno aislado, datos de prueba y cuentas autorizadas. Vitest cubre reglas e integración de API y base de datos. Playwright cubre los recorridos de usuario. Lector, impresora y cámara se validan con hardware real cuando corresponde.
 
-Registrar por ejecución responsable, fecha, versión o commit, caso, resultado esperado, resultado observado y evidencia sin secretos. Las [pruebas de integridad SQL ejecutadas](base_datos.md#pruebas-ejecutadas) cubren la estructura inicial y la actualización sobre historial simulado. Los casos funcionales y la restauración real siguen previstos.
+Registrar por ejecución responsable, fecha, versión o commit, caso, resultado esperado, resultado observado y evidencia sin secretos. Las [pruebas de integridad SQL ejecutadas](base_datos.md#pruebas-ejecutadas) cubren la estructura inicial y la actualización sobre historial simulado. El 15/12/2026 se completó `MIG-01` sobre el historial real y se comprobó la restauración SQL de `RES-01` en una instancia aislada. Quedan pendientes los casos funcionales y la recuperación integral en otro servidor. [Evidencia de instalación](base_datos.md#instalación-en-dogoantix).
 
 ## Base segura
 
@@ -71,6 +71,6 @@ Registrar por ejecución responsable, fecha, versión o commit, caso, resultado 
 
 - Escenario inicial propuesto para el piloto con más de 20.000 variantes, 14 sesiones y hasta 2.000 transacciones diarias como hipótesis por validar. Ejecutar 30 minutos sostenidos y ráfagas de 2 a 4 confirmaciones simultáneas.
 - Umbrales propuestos para acordar: p95 de búsqueda y consulta en API de hasta 500 ms, confirmación de venta en API de hasta 2 s, cero duplicados, sobreventas y errores de integridad. Registrar p95, p99, errores, CPU, memoria, swap y latencia de disco.
-- Frecuencia diaria de copia externa, RPO de 24 h y RTO de 4 h son propuestas iniciales. Medir la restauración aislada y ratificar objetivos según P-05.
+- Frecuencia diaria de copia externa, RPO de 24 h y RTO de 4 h son propuestas iniciales. Medir la recuperación integral en otro servidor y ratificar objetivos según P-05.
 
 La [matriz](../analisis/requerimientos.md) define los criterios por requisito y el [plan de entregas](../analisis/plan_entregas.md) los criterios de salida de cada incremento.

@@ -1,6 +1,6 @@
 # Infraestructura existente
 
-Infraestructura de `ferreteria_mya` en `dogoantix`. Las comprobaciones operativas y la limpieza de la base corresponden al 09/12/2026.
+Infraestructura de `ferreteria_mya` en `dogoantix`. La limpieza histórica se realizó el 09/12/2026 y la instalación del esquema inicial el 15/12/2026.
 
 ## Servidor y arranque
 
@@ -25,6 +25,7 @@ Infraestructura de `ferreteria_mya` en `dogoantix`. Las comprobaciones operativa
 
 - MariaDB 10.4.32 verificada en `dogoantix`. Base del proyecto `ferreteria_mya`, host TCP `127.0.0.1`, puerto `3306`.
 - SSH autorizado por Nahuel: LAN `dogo@192.168.1.60`; Tailscale `dogo@100.102.23.50`.
+- Para administración desde Windows se verificó el acceso como `dogo` con la clave Ed25519 dedicada `ferreteria_dogoantix_ed25519`, guardada en la carpeta `.ssh` del usuario fuera de Git. Usar `IdentitiesOnly=yes` y `StrictHostKeyChecking=yes` con la huella ya verificada. Ingresar la frase de paso y, si corresponde, la contraseña de `sudo` en la terminal interactiva.
 - CMD de Windows con Tailscale activo: `ssh -N -o ExitOnForwardFailure=yes -L 3307:127.0.0.1:3306 dogo@100.102.23.50`.
 - Mantener CMD abierto. HeidiSQL: MariaDB/MySQL TCP/IP, host `127.0.0.1`, puerto `3307`, usuario individual autorizado y contraseña entregada por canal privado. Base `ferreteria_mya`.
 - Para ejecutar el código PHP en una PC: desde la raíz del repositorio, en CMD, ejecutar `copy .env.example .env.local` (solo si aún no existe) y `notepad .env.local`. Completar usuario autorizado y contraseña vigente, sin comillas. El archivo está ignorado por Git; no adjuntarlo ni compartirlo. Mantener el túnel SSH en 3307 activo. No usar el puerto 3306 local de XAMPP para esta base remota.
@@ -32,8 +33,9 @@ Infraestructura de `ferreteria_mya` en `dogoantix`. Las comprobaciones operativa
 - Comprobación local directa desde CMD, con PHP y pdo_mysql disponibles: `php -r "require 'infraestructura/conexion_base.php'; echo conectar_base()->query('SELECT DATABASE()')->fetchColumn(), PHP_EOL;"`. Debe devolver `ferreteria_mya`. En XAMPP, si PHP no está en PATH, usar la ruta de su `php.exe`. No imprimir variables privadas ni contraseñas.
 - Acceso de desarrollo dentro del servidor por TCP con `/opt/lampp/bin/mysql -h 127.0.0.1 -u ferreteria_dev -p ferreteria_mya`. `ferreteria_app` tiene lectura y escritura de datos. `ferreteria_dev` tiene además `CREATE`, `ALTER` e `INDEX` según el registro de permisos. La cuenta individual probada carecía de `DROP`.
 - Acceso administrativo puntual autorizado por Nahuel y comprobado por SSH a `dogoantix` y `sudo -v`. MariaDB aceptó la sesión como `root` mediante `/var/lib/mysql-xampp/mysql.sock`. Para una intervención autorizada, el cliente es `sudo /opt/lampp/bin/mysql --protocol=SOCKET --socket=/var/lib/mysql-xampp/mysql.sock --user=root ferreteria_mya`. Las cuentas de la aplicación y de desarrollo conservan su acceso habitual por TCP.
-- El 09/12/2026 se confirmaron 16 tablas. Tras validar el respaldo, se eliminaron 15 en orden de dependencia con las comprobaciones de claves foráneas activas. Una nueva conexión confirmó que solo queda `_migraciones`, con su estructura, índices y único registro intactos, `002_crear_base_erp_ferreteria.sql`.
-- El actualizador registra los archivos de `database/migraciones/NNN_descripcion.sql`. El SQL de la migración histórica `002_crear_base_erp_ferreteria.sql` está ausente del repositorio. El [esquema inicial versionado](base_datos.md) se preparó y validó de forma aislada. La reconciliación y aplicación al servidor requieren su propia aprobación.
+- El 09/12/2026 se confirmaron 16 tablas. Tras validar el respaldo, se eliminaron 15 en orden de dependencia con las comprobaciones de claves foráneas activas. Una nueva conexión confirmó que solo quedaba `_migraciones`, con su estructura, índices y único registro intactos, `002_crear_base_erp_ferreteria.sql`.
+- El 15/12/2026 se aplicó la migración `003_crear_base_operativa.sql` por SSH y `sudo`, directamente sobre la base autorizada mediante el socket privado. Se conservó el registro de `002_crear_base_erp_ferreteria.sql`, cuyo SQL histórico sigue ausente del repositorio. El [esquema inicial instalado](base_datos.md#instalación-en-dogoantix) se verificó en MariaDB 10.4.32.
+- Después de la instalación, `http://127.0.0.1:8082/api/health.php` devolvió HTTP 200, `ok: true`, base `ferreteria_mya` y versión `0.0.03`. Siguió usando la conexión habitual de la aplicación.
 
 ## Cloudflare Tunnel
 
@@ -55,10 +57,11 @@ Infraestructura de `ferreteria_mya` en `dogoantix`. Las comprobaciones operativa
 ## Respaldos y recuperación
 
 - Respaldo manual privado previo a la limpieza en `/home/dogo/respaldos-ferreteria/ferreteria_mya_20261209_170614_0c768dcd.sql` en `dogoantix`. Se validaron las 16 definiciones de tablas, los recuentos de filas y la huella SHA-256 antes de eliminar. El archivo sigue presente con 35 217 bytes y permisos `600`, en un directorio con permisos `700`.
+- Respaldo privado previo a la instalación del 15/12/2026 en `/home/dogo/respaldos-ferreteria/ferreteria_mya_20261215_180204_pre_base_operativa_jqicxthq.sql`. Tamaño de 2 068 bytes, permisos `600` en directorio `700` y SHA-256 `1d0d9248b095f9a18067958b8e867cb299529e2d647c540a47b347455d0f028b`. Se restauró en una instancia temporal sin TCP y se comprobó el registro de migraciones antes de ensayar el incremento. [Evidencia de restauración e instalación](base_datos.md#instalación-en-dogoantix).
 - `cron` está activo. La revisión de los crontabs de `dogo` y `root` y 23 archivos de cron del sistema no identificó una tarea confirmada para `ferreteria_mya`. Tres fuentes contienen tareas genéricas cuya cobertura queda por confirmar.
 
 ## Pendientes
 
 - Capacidad. Medir el rendimiento con el catálogo, la concurrencia y el volumen previstos en la [matriz de requerimientos](../analisis/requerimientos.md). Comprobar salud del almacenamiento, ancho de banda de subida y estabilidad del servicio. Validar compatibilidad del runtime en un entorno aislado según la [arquitectura](arquitectura.md#compatibilidad-por-comprobar).
-- Recuperación. Definir y comprobar copias automáticas, retención, cifrado y una copia fuera del servidor. Ensayar la restauración en una instalación separada y acordar los tiempos de recuperación.
+- Recuperación. Definir y comprobar copias automáticas, retención, cifrado y una copia fuera del servidor. Ensayar la recuperación integral de la aplicación y los datos en otro servidor y acordar los tiempos de recuperación.
 - Seguridad y continuidad. Rotar las credenciales expuestas en versiones anteriores y revisar los accesos por entorno y el alcance de `0.0.0.0:8082`. Mantener el puerto `3306` fuera del acceso público. Verificar HTTP 404 para documentación, SQL y archivos de entorno. Acordar el túnel permanente y comprobar la recuperación de PHP y del túnel después de un reinicio planificado.
