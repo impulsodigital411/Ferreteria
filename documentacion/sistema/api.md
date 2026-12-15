@@ -1,0 +1,61 @@
+# API base
+
+Fastify sirve la API desde `aplicacion/servidor/src/`. El arranque local responde en `http://127.0.0.1:3001` con los valores predeterminados.
+
+## Rutas de salud
+
+| Ruta | Respuesta |
+|---|---|
+| `GET /api/salud` | HTTP 200 con `ok`, `servicio` y `timestamp` en UTC. Conserva el contrato existente. |
+| `GET /api/v1/salud` | HTTP 200 con el mismo cuerpo. Informa la disponibilidad del proceso HTTP. |
+| `GET /api/v1/salud/base-datos` | HTTP 200 con los mismos campos y `dependencia: "base-datos"` si la consulta confirma el esquema esperado. HTTP 503 cuando falta configuración válida o falla la comprobación de MariaDB. Incluye `Cache-Control: no-store`. |
+
+El servidor genera un UUID por solicitud y lo devuelve en `X-Request-ID`. Los errores incluyen `ok: false`, `codigo`, `error` e `idSolicitud`. Las respuestas y los registros de solicitudes omiten los parámetros SQL, las credenciales, el cuerpo de la solicitud y la URL recibida.
+
+| HTTP | Código | Uso |
+|---|---|---|
+| 400 | `solicitud_invalida` | Solicitud inválida |
+| 401 | `no_autenticado` | Autenticación requerida |
+| 403 | `acceso_denegado` | Permisos insuficientes |
+| 404 | `no_encontrado` | Ruta no encontrada |
+| 409 | `conflicto` | Conflicto con el estado del recurso |
+| 500 | `error_interno` | Error inesperado |
+| 503 | `servicio_no_disponible` | Dependencia temporalmente indisponible |
+
+## Conexión y configuración
+
+`configuracion/configuracion.ts` lee el `.env.local` privado de la raíz mediante una ruta relativa al módulo, válida también después de compilar. Reconoce `FERRETERIA_DB_HOST`, `FERRETERIA_DB_PORT`, `FERRETERIA_DB_NAME`, `FERRETERIA_DB_USER` y `FERRETERIA_DB_PASS`. Conserva el valor literal de la contraseña. Si el proceso ya define el usuario o la contraseña, la configuración de MariaDB se toma exclusivamente del entorno. El puerto predeterminado es `3307` para el archivo local y `3306` para el entorno. Usar una cuenta autorizada para `ferreteria_mya` y el túnel local documentado. [Acceso a MariaDB](infraestructura.md#mariadb-y-acceso-de-desarrolladores).
+
+Los ajustes del pool se pueden exportar al proceso o definir en el `.env` del workspace del servidor. El archivo `aplicacion/servidor/.env.example` incluye los valores de referencia.
+
+| Variable | Valor predeterminado | Aplicación |
+|---|---:|---|
+| `FERRETERIA_DB_POOL_MAX` | 4 | Conexiones simultáneas máximas |
+| `FERRETERIA_DB_TIMEOUT_CONEXION_MS` | 2000 | Apertura de una conexión |
+| `FERRETERIA_DB_TIMEOUT_ESPERA_MS` | 3000 | Espera para adquirir una conexión del pool |
+| `FERRETERIA_DB_TIMEOUT_CONSULTA_MS` | 2000 | Ejecución de cada consulta en MariaDB |
+| `FERRETERIA_DB_TIMEOUT_SOCKET_MS` | 5000 | Inactividad del socket establecido |
+
+`infraestructura/conexion.ts` crea un pool por instancia HTTP con el conector oficial `mariadb` 3.5.5. El pool abre conexiones bajo demanda, ejecuta las consultas con marcadores `?` y devuelve cada conexión al finalizar. Fastify cierra el pool al detenerse mediante `SIGINT`, `SIGTERM` o un cierre programático. La comprobación de base usa un `SELECT` parametrizado que valida la base seleccionada. [API de promesas del conector MariaDB](https://mariadb.com/docs/connectors/mariadb-connector-nodejs/connector-nodejs-promise-api).
+
+`servidor.ts` registra CORS, los identificadores y el ciclo de vida. `rutas/ruta-salud.ts` define las tres comprobaciones. `infraestructura/errores-http.ts` da formato a los errores de Fastify y de las rutas.
+
+## Comprobación local
+
+```sh
+npm run desarrollo:servidor
+```
+
+```sh
+curl -i http://127.0.0.1:3001/api/v1/salud
+curl -i http://127.0.0.1:3001/api/v1/salud/base-datos
+```
+
+## Validación del 15/12/2026
+
+| Prueba | Resultado observado |
+|---|---|
+| `npm run compilar` | Compilación del servidor y de la interfaz aprobada en Node.js 24.12.0. |
+| `npm run pruebas` | 20 pruebas del servidor y 1 de la interfaz aprobadas. Se verificaron la carga de configuración, los siete estados de error, los identificadores y el rechazo de entradas mal formadas. |
+| MariaDB real | El `SELECT` parametrizado devolvió `ferreteria_mya`, versión `10.4.32-MariaDB` y el valor de prueba ligado al marcador `?`. El proceso HTTP local devolvió 200 en las tres rutas con el túnel habitual y la cuenta configurada. |
+| Indisponibilidad aislada | Un socket local aceptó la conexión TCP sin iniciar el protocolo MariaDB. La comprobación de base devolvió 503 y `/api/v1/salud` respondió 200. El cierre programático completó la liberación del pool. |

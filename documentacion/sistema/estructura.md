@@ -11,6 +11,7 @@ Base técnica local del monolito modular. No incluye módulos funcionales del ne
 | TypeScript | 5.9.3 |
 | Fastify | 5.12.9 |
 | @fastify/cors | 11.4.3 |
+| MariaDB Connector/Node.js | 3.5.5 |
 | React | 19.3.1 |
 | React DOM | 19.3.1 |
 | Vite | 6.4.6 |
@@ -39,6 +40,10 @@ aplicacion/
       servidor.test.ts
       configuracion/
         configuracion.ts
+        configuracion.test.ts
+      infraestructura/
+        conexion.ts
+        errores-http.ts
       rutas/
         ruta-salud.ts
   interfaz/
@@ -75,10 +80,10 @@ tsconfig.base.json
 - `package.json` (raíz): workspaces npm (`aplicacion/servidor`, `aplicacion/interfaz`) y scripts de desarrollo, compilación y pruebas.
 - `tsconfig.base.json`: opciones TypeScript comunes (strict, ES2022).
 - `aplicacion/servidor/src/inicio-servidor.ts`: arranque del proceso Fastify.
-- `aplicacion/servidor/src/servidor.ts`: construcción del servidor, CORS, registro de rutas, manejadores de 404 y errores.
-- `aplicacion/servidor/src/configuracion/configuracion.ts`: carga y validación de variables de entorno del servidor.
-- `aplicacion/servidor/src/rutas/ruta-salud.ts`: endpoint `GET /api/salud` para comprobación local.
-- `aplicacion/servidor/src/servidor.test.ts`: prueba de integración con `inject` sobre la ruta de salud.
+- `aplicacion/servidor/src/servidor.ts` construye Fastify, configura CORS, asigna identificadores y cierra el pool al detenerse.
+- `aplicacion/servidor/src/configuracion/` carga la configuración HTTP y las credenciales privadas de MariaDB, con pruebas de lectura literal y precedencia.
+- `aplicacion/servidor/src/infraestructura/` contiene el pool y el formato común de errores HTTP.
+- `aplicacion/servidor/src/rutas/ruta-salud.ts` registra la salud general y la comprobación de MariaDB. Las pruebas de integración en `servidor.test.ts` usan `inject` y simulan indisponibilidad con un socket local. [Contrato y pruebas de la API](api.md).
 - `aplicacion/interfaz/src/punto-entrada.tsx`: montaje React y carga de estilos.
 - `aplicacion/interfaz/src/Aplicacion.tsx`: pantalla inicial mínima de verificación.
 - `aplicacion/interfaz/src/componentes/ui/tarjeta.tsx`: componente base estilo shadcn/ui.
@@ -90,11 +95,13 @@ tsconfig.base.json
 
 - Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` si se necesita cambiar valores. Variables: `PUERTO_SERVIDOR` (predeterminado `3001`), `HOST_SERVIDOR` (`127.0.0.1`), `ORIGEN_INTERFAZ` (`http://127.0.0.1:5173`).
 - Interfaz: `aplicacion/interfaz/.env.example` incluye `VITE_NOMBRE_APLICACION` como ejemplo; no es obligatoria para arrancar.
-- No se usan credenciales de base de datos ni secretos en esta base técnica.
+- La comprobación de MariaDB carga el `.env.local` privado de la raíz. El ejemplo del workspace documenta los ajustes del pool. [Configuración de la API](api.md#conexión-y-configuración).
 
 ## Comandos comprobados
 
-Validación del 15/12/2026 desde la raíz del repositorio en Windows, con Node.js 24.12.0 LTS y npm 11.6.2.
+La validación de la API comprobó MariaDB real, la respuesta 503 durante una indisponibilidad aislada y la compilación. Las 20 pruebas del servidor y la prueba de la interfaz aprobaron. [Resultados de la API](api.md#validación-del-15122026).
+
+Validación de la actualización de Vitest del 15/12/2026 desde la raíz del repositorio en Windows, con Node.js 24.12.0 LTS y npm 11.6.2.
 
 | Comando | Resultado observado |
 |---|---|
@@ -114,6 +121,5 @@ En la validación previa de la estructura, `npm run desarrollo` levantó ambos p
 
 ## Límites
 
-- Sin módulos de negocio, sin contratos de API funcionales y sin pantallas finales.
+- Sin módulos de negocio ni pantallas finales.
 - No se modificaron `index.php`, `servidor-router.php`, `api/health.php`, `infraestructura/conexion_base.php`, `VERSION`, `database/schema.sql` ni `database/migraciones/`.
-- No se ejecutaron despliegues, migraciones ni conexión a servicios remotos.

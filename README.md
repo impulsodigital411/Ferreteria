@@ -21,6 +21,7 @@ La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparac
 - [Arquitectura](documentacion/sistema/arquitectura.md)
 - [Modelo conceptual de datos](documentacion/sistema/modelo_datos.md)
 - [Base de datos, diccionario y migraciones](documentacion/sistema/base_datos.md)
+- [API base y conexión a MariaDB](documentacion/sistema/api.md)
 - [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
 - [Plan de pruebas](documentacion/sistema/plan_pruebas.md)
 
@@ -49,7 +50,7 @@ npm install
 
 - Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` solo si se necesita cambiar puerto, host u origen. Valores predeterminados: `PUERTO_SERVIDOR=3001`, `HOST_SERVIDOR=127.0.0.1`, `ORIGEN_INTERFAZ=http://127.0.0.1:5173`.
 - Interfaz: `aplicacion/interfaz/.env.example` es opcional (nombre de aplicación).
-- No se requieren credenciales de base de datos para esta base técnica.
+- La comprobación de MariaDB usa el `.env.local` privado de la raíz y requiere el túnel autorizado. La salud general de Fastify está disponible con la configuración HTTP predeterminada. [API base](documentacion/sistema/api.md).
 
 ### Ejecución en desarrollo
 
