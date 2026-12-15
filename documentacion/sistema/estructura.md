@@ -6,22 +6,23 @@ Base técnica local del monolito modular. No incluye módulos funcionales del ne
 
 | Componente | Versión |
 |---|---|
-| Node.js | 26.14.0 (probado localmente; `engines` del proyecto: `>=20.19.0`) |
-| npm | 11.21.3 |
+| Node.js | 24.12.0 LTS (Krypton) |
+| npm | 11.6.2 |
 | TypeScript | 5.9.3 |
-| Fastify | 5.8.4 |
-| @fastify/cors | 11.2.0 |
-| React | 19.2.5 |
-| React DOM | 19.2.5 |
+| Fastify | 5.12.9 |
+| @fastify/cors | 11.4.3 |
+| React | 19.3.1 |
+| React DOM | 19.3.1 |
 | Vite | 6.4.6 |
-| Tailwind CSS | 4.2.2 |
-| @tailwindcss/vite | 4.2.2 |
+| @vitejs/plugin-react | 4.7.0 |
+| Tailwind CSS | 4.3.5 |
+| @tailwindcss/vite | 4.3.5 |
 | shadcn/ui (configuración) | estilo `new-york`, base `neutral`, sin RSC |
-| Vitest | 3.2.7 |
-| Playwright (dependencia instalada por lockfile) | no se ejecutaron pruebas E2E en esta etapa |
-| tsx | 4.21.0 |
+| Vitest y @vitest/mocker | 4.1.12 en ambos workspaces |
+| Playwright | 1.66.0, Chromium Headless Shell 160.0.8195.19 |
+| tsx | 4.23.16 |
 
-Las versiones quedan fijadas en `package-lock.json`.
+Las versiones de las dependencias npm quedan fijadas en `package-lock.json`.
 
 ## Árbol real incorporado
 
@@ -49,6 +50,9 @@ aplicacion/
     tsconfig.node.json
     vite.config.ts
     vitest.config.ts
+    playwright.config.ts
+    pruebas-extremo-a-extremo/
+      pantalla-inicial.spec.ts
     src/
       Aplicacion.prueba.tsx
       Aplicacion.tsx
@@ -80,6 +84,7 @@ tsconfig.base.json
 - `aplicacion/interfaz/src/componentes/ui/tarjeta.tsx`: componente base estilo shadcn/ui.
 - `aplicacion/interfaz/src/utilidades/utilidades.ts`: utilitario `combinarClases` (`clsx` + `tailwind-merge`).
 - `aplicacion/interfaz/src/Aplicacion.prueba.tsx`: prueba de renderizado de la pantalla inicial.
+- `aplicacion/interfaz/pruebas-extremo-a-extremo/pantalla-inicial.spec.ts`: comprueba en Chromium la respuesta HTTP 200 y el contenido visible de la pantalla inicial.
 
 ## Configuración local (sin secretos)
 
@@ -89,34 +94,23 @@ tsconfig.base.json
 
 ## Comandos comprobados
 
-Ejecutados desde la raíz del repositorio (`C:\impulso\ferreteria 2`):
+Validación del 15/12/2026 desde la raíz del repositorio en Windows, con Node.js 24.12.0 LTS y npm 11.6.2.
 
-```sh
-npm install
-npm run compilar:servidor
-npm run compilar:interfaz
-npm run pruebas
-npm run desarrollo:servidor
-npm run desarrollo:interfaz
-npm run desarrollo
-npm run pruebas:extremo-a-extremo
-```
+| Comando | Resultado observado |
+|---|---|
+| `npm ci` | Instalación reproducible completada con 257 paquetes. npm emitió un aviso de obsolescencia para `whatwg-encoding@3.1.1`. |
+| `npm run compilar` | TypeScript del servidor y de la interfaz, y compilación de producción de Vite 6.4.6, completados. |
+| `npm run pruebas` | 1 prueba de servidor y 1 de interfaz aprobadas con Vitest 4.1.12. |
+| `npm audit` | 0 vulnerabilidades en el árbol instalado, incluidas las dependencias de desarrollo. |
+| `npm exec --workspace @ferreteria/interfaz -- playwright install --only-shell chromium` | Chrome Headless Shell 160.0.8195.19, revisión de Playwright 1259, instalado en la caché local. |
+| `npm run pruebas:extremo-a-extremo` | `pantalla-inicial.spec.ts` aprobada en Chromium headless. La ejecución completa tardó 4,4 s. |
 
-Comprobaciones realizadas:
-- `npm install`: instaló dependencias desde `package.json` y generó `package-lock.json`.
-- `npm run compilar:servidor`: compilación TypeScript exitosa.
-- `npm run compilar:interfaz`: comprobación TypeScript y build de Vite exitosos.
-- `npm run pruebas`: 1 prueba de servidor y 1 prueba de interfaz aprobadas.
-- `npm run desarrollo`: levanta servidor e interfaz en paralelo con `concurrently` (Windows) y permite detener ambos con `Ctrl+C` (verificado: ambos respondieron 200 y los puertos quedaron libres al detener).
-- `npm run pruebas:extremo-a-extremo`: prueba Playwright configurada (`aplicacion/interfaz/pruebas-extremo-a-extremo/pantalla-inicial.spec.ts`) para abrir y renderizar la interfaz en navegador. **No aprobada por ejecución en este entorno:** se comprobó red y se intentó instalar navegadores Playwright (Chromium descargado), pero el ejecutable headless no quedó utilizable en `ms-playwright` y el lanzamiento de Edge del sistema falló bajo Playwright (`browserType.launch: Target page, context or browser has been closed`). La prueba existe y está lista para ejecutarse cuando haya un navegador Playwright/Chromium funcional.
-- `npm run desarrollo:servidor`: servidor activo en `http://127.0.0.1:3001`; `GET /api/salud` respondió `200` con `ok: true`.
-- `npm run desarrollo:interfaz`: Vite activo en `http://127.0.0.1:5173/`; la página inicial respondió `200`.
+En la validación previa de la estructura, `npm run desarrollo` levantó ambos procesos con `concurrently` y liberó los puertos al detenerlos con `Ctrl+C`. `GET /api/salud` y la página inicial de la interfaz respondieron HTTP 200.
 
-## Compatibilidad Node.js LTS
+## Compatibilidad y auditoría de Vitest
 
-- Comprobado en este entorno: Node.js v26.14.0 (línea actual; Node reporta `process.release.lts = "Lithium"` en esta build) y npm 11.21.3.
-- El proyecto declara `engines.node: ">=20.19.0"` para compatibilidad con Node.js LTS (20/22/24). No se cambió la versión global ni el entorno del usuario.
-- **Bloqueo:** no hay otra versión de Node.js LTS instalada en el sistema (solo `C:\Program Files\nodejs\node.exe`; sin nvm/fnm/volta detectados). No se verificó ejecución real bajo Node 20/22/24 LTS en esta máquina.
+- El proyecto mantiene `engines.node: ">=20.19.0"`. Vitest 4.1.12 declara Node.js 20, 22 o 24 en adelante y admite Vite 6. `npm ls` confirmó que los dos workspaces comparten Vitest 4.1.12 y Vite 6.4.6. La ejecución se verificó en Node.js 24.12.0 LTS. [Vitest 4.1.12](https://github.com/vitest-dev/vitest/releases/tag/v4.1.12).
+- Antes de la actualización, la auditoría señaló `vitest`, `@vitest/mocker` y `tinypool`. Ambos workspaces quedaron con Vitest y `@vitest/mocker` 4.1.12. El nuevo árbol prescinde de `tinypool`. [Avisos de Vitest](https://github.com/advisories/GHSA-82fw-gwwq-j7x9), [@vitest/mocker](https://github.com/advisories/GHSA-qxg6-89mg-rqv8), [Tinypool CVE-2026-104848](https://github.com/advisories/GHSA-5gmw-xhrv-c9v3), [Tinypool CVE-2026-104849](https://github.com/advisories/GHSA-85c8-ppgw-ccpr).
 
 ## Límites
 
