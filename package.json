@@ -1,0 +1,28 @@
+{
+  "name": "ferreteria-mya",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "aplicacion/servidor",
+    "aplicacion/interfaz"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "desarrollo": "concurrently -k -n servidor,interfaz -c green,cyan \"npm run desarrollo --workspace @ferreteria/servidor\" \"npm run desarrollo --workspace @ferreteria/interfaz\"",
+    "pruebas:extremo-a-extremo": "npm run pruebas:extremo-a-extremo --workspace @ferreteria/interfaz",
+    "desarrollo:servidor": "npm run desarrollo --workspace @ferreteria/servidor",
+    "desarrollo:interfaz": "npm run desarrollo --workspace @ferreteria/interfaz",
+    "compilar": "npm run compilar --workspace @ferreteria/servidor && npm run compilar --workspace @ferreteria/interfaz",
+    "compilar:servidor": "npm run compilar --workspace @ferreteria/servidor",
+    "compilar:interfaz": "npm run compilar --workspace @ferreteria/interfaz",
+    "pruebas": "npm run pruebas --workspace @ferreteria/servidor && npm run pruebas --workspace @ferreteria/interfaz",
+    "pruebas:servidor": "npm run pruebas --workspace @ferreteria/servidor",
+    "pruebas:interfaz": "npm run pruebas --workspace @ferreteria/interfaz"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
+

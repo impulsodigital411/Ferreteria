@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-fondo: #f6f3ee;
+  --color-superficie: #ffffff;
+  --color-principal: #1f5f4a;
+  --color-principal-suave: #e7f1ed;
+  --color-texto: #1f2a2a;
+  --color-texto-suave: #5c6b6b;
+  --color-borde: #d9e2de;
+  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: radial-gradient(circle at top, #eef5f1 0%, var(--color-fondo) 45%, #efe9e1 100%);
+  color: var(--color-texto);
+}
+
+#raiz {
+  min-height: 100vh;
+}

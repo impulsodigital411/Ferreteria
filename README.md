@@ -1,4 +1,4 @@
-# MyA – La Ferretera | Impulso
+﻿# MyA – La Ferretera | Impulso
 
 La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparación de la base segura. El MVP `0.0.1` tiene presentación prevista para el **02/01/2027** e incluye comprobantes internos de venta. Su alcance está en [acuerdos aprobados](documentacion/analisis/acuerdos_alcance.md).
 
@@ -27,6 +27,60 @@ La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparac
 ## Trabajo de desarrollo
 
 Consultar las [reglas para agentes](AGENTS.md) y el [plan de entregas](documentacion/analisis/plan_entregas.md#preparación-de-la-base-segura). Registrar cada funcionalidad implementada en la documentación del sistema, según el formato de la guía. La revisión documental 0.4, la versión del MVP y el archivo `VERSION` corresponden a controles distintos.
+
+## Base técnica local (Node.js + Fastify + React)
+
+La base técnica del monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. No incluye módulos funcionales del negocio.
+
+### Requisitos
+
+- Node.js >= 20.19 (comprobado con Node 26.14.0).
+- npm >= 10 (comprobado con npm 11.21.3).
+
+### Instalación
+
+Desde la raíz del repositorio:
+
+```sh
+npm install
+```
+
+### Configuración local
+
+- Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` solo si se necesita cambiar puerto, host u origen. Valores predeterminados: `PUERTO_SERVIDOR=3001`, `HOST_SERVIDOR=127.0.0.1`, `ORIGEN_INTERFAZ=http://127.0.0.1:5173`.
+- Interfaz: `aplicacion/interfaz/.env.example` es opcional (nombre de aplicación).
+- No se requieren credenciales de base de datos para esta base técnica.
+
+### Ejecución en desarrollo
+
+En dos terminales, desde la raíz:
+
+```sh
+npm run desarrollo:servidor
+npm run desarrollo:interfaz
+```
+
+- API de salud (Fastify): http://127.0.0.1:3001/api/salud
+- Interfaz (Vite): http://127.0.0.1:5173/
+
+### Compilación y pruebas
+
+```sh
+npm run compilar
+npm run pruebas
+```
+
+También existen variantes por workspace: `compilar:servidor`, `compilar:interfaz`, `pruebas:servidor`, `pruebas:interfaz`.
+
+Prueba E2E (Playwright, requiere navegador instalado; Playwright descarga Chromium si hay red):
+
+```sh
+npm run pruebas:extremo-a-extremo
+```
+
+El script combinado `npm run desarrollo` levanta backend y frontend a la vez en Windows (usa concurrently) y se detiene con Ctrl+C.
+
+Detalle de estructura y versiones: [documentacion/sistema/estructura.md](documentacion/sistema/estructura.md).
 
 ## Comprobar el puente PHP existente
 
