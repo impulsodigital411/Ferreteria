@@ -212,6 +212,23 @@ describe.runIf(Boolean(binarios))('autenticación con MariaDB local aislada', ()
     expect((await consultarSesion(cookie)).statusCode).toBe(200);
   });
 
+  it('permite las escrituras administrativas desde el origen configurado mediante CORS', async () => {
+    const preflight = (solicitado: string) => servidor.inject({
+      method: 'OPTIONS', url: '/api/v1/sucursales/activa', headers: {
+        origin: solicitado, 'access-control-request-method': 'PATCH',
+        'access-control-request-headers': 'content-type,x-proteccion-csrf',
+      },
+    });
+    const permitida = await preflight(origen);
+    expect(permitida.statusCode).toBe(204);
+    expect(permitida.headers['access-control-allow-origin']).toBe(origen);
+    expect(permitida.headers['access-control-allow-methods']?.split(',').map(metodo => metodo.trim())).toEqual(
+      expect.arrayContaining(['PATCH', 'PUT', 'DELETE']),
+    );
+    expect(permitida.headers['access-control-expose-headers']).toContain('location');
+    expect((await preflight('https://otro.example')).headers['access-control-allow-origin']).toBeUndefined();
+  });
+
   it('limita los intentos repetidos sin iniciar una sesión', async () => {
     for (let intento = 0; intento < 10; intento++) {
       expect((await ingresar('ana', { contrasena: 'incorrecta' })).statusCode).toBe(401);

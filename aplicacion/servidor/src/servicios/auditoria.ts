@@ -1,8 +1,13 @@
 import { esTransaccionActiva, type Consultar } from '../infraestructura/conexion.js';
 import { esIdPersistente } from '../infraestructura/identificadores.js';
 import { esClavePermiso, esEfectoPermiso, type ClavePermiso, type EfectoPermiso } from '../modulos/permisos/catalogo.js';
+import { CLAVE_STOCK_EXTERNO } from '../modulos/configuraciones/valores.js';
 
 const entidades = ['perfil', 'usuario', 'sucursal', 'configuracion', 'movimiento_inventario', 'venta', 'caja'] as const;
+const operaciones = ['alta', 'edicion', 'desactivacion', 'asignacion', 'revocacion', 'cambio_sucursal', 'configuracion'] as const;
+const camposAuditables = ['nombre', 'nombreUsuario', 'perfilId', 'activo', 'activa', 'credencial', 'codigo', 'descripcion'] as const;
+
+export type CampoAuditable = typeof camposAuditables[number];
 
 export type ContextoAuditoria = {
   readonly usuarioId: string;
@@ -11,10 +16,16 @@ export type ContextoAuditoria = {
 };
 
 type EventoAuditoria = {
-  tipo: ClavePermiso;
+  tipo: ClavePermiso | 'sesiones.cambiar_sucursal';
   entidad: typeof entidades[number];
   referencia: string;
   cambioPermiso?: { permiso: ClavePermiso; anterior: EfectoPermiso | null; nuevo: EfectoPermiso | null };
+  cambioDatos?: {
+    operacion: typeof operaciones[number];
+    campos?: readonly CampoAuditable[];
+    sucursalAnteriorId?: string;
+    configuracion?: { clave: typeof CLAVE_STOCK_EXTERNO; version: string; anterior: boolean | null; nuevo: boolean };
+  };
 };
 
 export async function registrarEventoAuditoria(consultar: Consultar, contexto: ContextoAuditoria, evento: EventoAuditoria): Promise<void> {
@@ -22,7 +33,8 @@ export async function registrarEventoAuditoria(consultar: Consultar, contexto: C
   if (!esIdPersistente(contexto.usuarioId) || (contexto.sucursalId !== null && !esIdPersistente(contexto.sucursalId))
     || typeof contexto.idSolicitud !== 'string'
     || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(contexto.idSolicitud)
-    || !esClavePermiso(evento.tipo) || !entidades.includes(evento.entidad) || !esIdPersistente(evento.referencia)) {
+    || (!esClavePermiso(evento.tipo) && evento.tipo !== 'sesiones.cambiar_sucursal')
+    || !entidades.includes(evento.entidad) || !esIdPersistente(evento.referencia)) {
     throw new Error('Contexto o evento de auditoría inválido');
   }
 
@@ -33,9 +45,27 @@ export async function registrarEventoAuditoria(consultar: Consultar, contexto: C
     throw new Error('Detalle de auditoría inválido');
   }
 
-  const detalle = cambio
-    ? { idSolicitud: contexto.idSolicitud, permiso: cambio.permiso, anterior: cambio.anterior, nuevo: cambio.nuevo }
-    : { idSolicitud: contexto.idSolicitud };
+  const datos = evento.cambioDatos;
+  const configuracion = datos?.configuracion;
+  if (datos && (cambio || !operaciones.includes(datos.operacion)
+    || (datos.campos !== undefined && (!Array.isArray(datos.campos) || datos.campos.some(campo => !camposAuditables.includes(campo))))
+    || (datos.sucursalAnteriorId !== undefined && !esIdPersistente(datos.sucursalAnteriorId))
+    || (configuracion && (datos.operacion !== 'configuracion' || configuracion.clave !== CLAVE_STOCK_EXTERNO
+      || !esIdPersistente(configuracion.version) || (configuracion.anterior !== null && typeof configuracion.anterior !== 'boolean')
+      || typeof configuracion.nuevo !== 'boolean')))) {
+    throw new Error('Detalle de auditoría inválido');
+  }
+
+  const detalle = {
+    idSolicitud: contexto.idSolicitud,
+    ...(cambio && { permiso: cambio.permiso, anterior: cambio.anterior, nuevo: cambio.nuevo }),
+    ...(datos && {
+      operacion: datos.operacion, campos: datos.campos && [...datos.campos], sucursalAnteriorId: datos.sucursalAnteriorId,
+    }),
+    ...(configuracion && {
+      configuracion: { clave: configuracion.clave, version: configuracion.version, anterior: configuracion.anterior, nuevo: configuracion.nuevo },
+    }),
+  };
 
   await consultar(`INSERT INTO eventos_auditoria (usuario_id, sucursal_id, tipo, entidad, referencia, detalle)
     VALUES (CAST(? AS UNSIGNED), CAST(? AS UNSIGNED), ?, ?, ?, ?)`,

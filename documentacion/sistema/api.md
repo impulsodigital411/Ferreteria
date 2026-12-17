@@ -17,8 +17,8 @@ El servidor genera un UUID por solicitud y lo devuelve en `X-Request-ID`. Los er
 | 400 | `solicitud_invalida` | Solicitud inválida |
 | 401 | `no_autenticado` | Autenticación requerida |
 | 403 | `acceso_denegado` | Permisos insuficientes |
-| 404 | `no_encontrado` | Ruta no encontrada |
-| 409 | `conflicto` | Conflicto con el estado del recurso |
+| 404 | `no_encontrado` | Ruta, recurso o clave desconocidos |
+| 409 | `conflicto` | Duplicado, versión desactualizada o cambio incompatible con el estado del recurso |
 | 429 | `demasiados_intentos` | Límite de intentos de ingreso |
 | 500 | `error_interno` | Error inesperado |
 | 503 | `servicio_no_disponible` | Dependencia temporalmente indisponible |
@@ -32,6 +32,16 @@ El servidor genera un UUID por solicitud y lo devuelve en `X-Request-ID`. Los er
 | `GET /api/v1/acceso/sesion` | HTTP 200 con el contexto autenticado vigente o HTTP 401 si la sesión no es válida. |
 
 Las tres rutas requieren la cabecera `X-Proteccion-CSRF`. Las operaciones POST verifican el origen configurado. [Contrato de acceso, cookies y límites](autenticacion.md#contrato-http).
+
+## Administración
+
+| Prefijo | Operaciones |
+|---|---|
+| `/api/v1/usuarios` y `/api/v1/perfiles` | Alta, búsqueda, edición, desactivación y permisos explícitos. [Contratos de usuarios y perfiles](usuarios.md). |
+| `/api/v1/sucursales` | Administración de sedes y asignaciones, consulta de sedes autorizadas y cambio de sede activa. [Contratos de sucursales](sucursales.md). |
+| `/api/v1/configuraciones` | Consulta y edición con versión de valores generales y por sucursal. [Contratos de configuración](configuracion.md). |
+
+Estas operaciones requieren cookie de sesión y `X-Proteccion-CSRF: 1`. Las escrituras verifican el origen configurado. El navegador puede usar `PATCH`, `PUT` y `DELETE` desde ese origen y leer la cabecera `Location` de las altas. Las rutas declaran su alcance en el motor de permisos y devuelven `Cache-Control: no-store`. La API de administración requiere el esquema actualizado hasta el [incremento 005](base_datos.md#actualización-incremental).
 
 ## Conexión y configuración
 

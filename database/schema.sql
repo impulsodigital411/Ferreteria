@@ -112,6 +112,7 @@ CREATE TABLE sesiones (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     usuario_id BIGINT UNSIGNED NOT NULL,
     sucursal_activa_id BIGINT UNSIGNED NOT NULL,
+    sucursal_activa_desde DATETIME(6) NULL,
     token_hash VARBINARY(64) NOT NULL,
     creada_en DATETIME(6) NOT NULL DEFAULT (UTC_TIMESTAMP(6)),
     expira_en DATETIME(6) NOT NULL,
@@ -233,8 +234,16 @@ INNER JOIN perfiles AS perfil ON perfil.codigo = plantilla.perfil
 INNER JOIN permisos AS permiso ON permiso.modulo = plantilla.modulo AND permiso.accion = plantilla.accion
 ON DUPLICATE KEY UPDATE efecto = perfil_permisos.efecto;
 
+-- Claves reservadas incorporadas por 005_habilitar_administracion.sql.
+INSERT INTO permisos (modulo, accion, descripcion) VALUES
+    ('perfiles', 'administrar', 'Administrar perfiles de acceso'),
+    ('usuarios', 'administrar', 'Administrar cuentas de usuarios'),
+    ('configuraciones', 'editar_general', 'Administrar configuración general')
+ON DUPLICATE KEY UPDATE id = permisos.id;
+
 INSERT INTO _migraciones (nombre) VALUES
     ('003_crear_base_operativa.sql'),
-    ('004_cargar_perfiles_y_permisos.sql');
+    ('004_cargar_perfiles_y_permisos.sql'),
+    ('005_habilitar_administracion.sql');
 
 COMMIT;

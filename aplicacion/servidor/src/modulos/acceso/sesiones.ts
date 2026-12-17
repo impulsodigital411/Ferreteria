@@ -49,7 +49,7 @@ async function leerSesionActiva(consultar: Consultar, huella: Buffer, duracionMa
     INNER JOIN usuario_sucursales AS a ON a.usuario_id = s.usuario_id AND a.sucursal_id = s.sucursal_activa_id
     WHERE s.token_hash = ? AND s.revocada_en IS NULL AND s.expira_en > UTC_TIMESTAMP(6)
       AND TIMESTAMPADD(MINUTE, ?, s.creada_en) > UTC_TIMESTAMP(6)
-      AND a.revocada_en IS NULL AND a.asignada_en <= s.creada_en
+      AND a.revocada_en IS NULL AND a.asignada_en <= COALESCE(s.sucursal_activa_desde, s.creada_en)
     FOR UPDATE`, [huella, duracionMaximaMinutos]);
   return fila;
 }
@@ -120,12 +120,57 @@ export function crearServicioSesiones(conexion: ConexionBaseDatos, configuracion
     return affectedRows === 1 ? contextoPublico(fila) : null;
   }
 
+  async function cambiarSucursal(consultar: Consultar, token: string, usuarioId: string, sucursalId: string) {
+    const huella = huellaToken(token);
+    const [asignacion] = await consultar<{ valida: number }[]>(`
+      SELECT 1 AS valida FROM usuario_sucursales AS a
+      JOIN sucursales AS s ON s.id = a.sucursal_id AND s.activa = 1
+      WHERE a.usuario_id = CAST(? AS UNSIGNED) AND a.sucursal_id = CAST(? AS UNSIGNED)
+        AND a.revocada_en IS NULL AND a.asignada_en <= UTC_TIMESTAMP(6)
+      LOCK IN SHARE MODE`, [usuarioId, sucursalId]);
+    if (!asignacion) throw new ErrorHttp(403);
+
+    const { affectedRows } = await consultar<{ affectedRows: number }>(`
+      UPDATE sesiones SET sucursal_activa_id = CAST(? AS UNSIGNED), sucursal_activa_desde = UTC_TIMESTAMP(6)
+      WHERE token_hash = ? AND usuario_id = CAST(? AS UNSIGNED) AND revocada_en IS NULL
+        AND expira_en > UTC_TIMESTAMP(6) AND TIMESTAMPADD(MINUTE, ?, creada_en) > UTC_TIMESTAMP(6)`,
+    [sucursalId, huella, usuarioId, duracionMaximaMinutos]);
+    if (affectedRows !== 1) throw new ErrorHttp(401);
+
+    const fila = await leerSesionActiva(consultar, huella, duracionMaximaMinutos);
+    if (!fila) throw new ErrorHttp(401);
+    return contextoPublico(fila);
+  }
+
   return {
     iniciar,
     obtener: (token: string) => conexion.enTransaccion((consultar) => obtenerEnTransaccion(consultar, token)),
     obtenerEnTransaccion,
+    cambiarSucursal,
     cerrar: (token: string) => revocar(conexion.consultar, token),
   };
 }
 
 export type ServicioSesiones = ReturnType<typeof crearServicioSesiones>;
+
+export async function revocarSesionesAfectadas(
+  consultar: Consultar, alcance: { usuarioId?: string; sucursalId?: string; perfilId?: string },
+) {
+  const { usuarioId, sucursalId, perfilId } = alcance;
+  if (!usuarioId && !sucursalId && !perfilId) throw new Error('Alcance de revocación requerido');
+  const filtros = ['revocada_en IS NULL'];
+  const parametros: string[] = [];
+  if (usuarioId) {
+    filtros.push('usuario_id = CAST(? AS UNSIGNED)');
+    parametros.push(usuarioId);
+  }
+  if (sucursalId) {
+    filtros.push('sucursal_activa_id = CAST(? AS UNSIGNED)');
+    parametros.push(sucursalId);
+  }
+  if (perfilId) {
+    filtros.push('usuario_id IN (SELECT id FROM usuarios WHERE perfil_id = CAST(? AS UNSIGNED))');
+    parametros.push(perfilId);
+  }
+  await consultar(`UPDATE sesiones SET revocada_en = GREATEST(creada_en, UTC_TIMESTAMP(6)) WHERE ${filtros.join(' AND ')}`, parametros);
+}

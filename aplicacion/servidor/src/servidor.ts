@@ -9,6 +9,10 @@ import { registrarRutasAcceso } from './modulos/acceso/rutas-acceso.js';
 import { crearServicioSesiones } from './modulos/acceso/sesiones.js';
 import { CABECERA_CSRF } from './modulos/acceso/solicitud-acceso.js';
 import { crearGuardasPermisos } from './modulos/permisos/guardas.js';
+import { registrarRutasPerfiles } from './modulos/perfiles/rutas-perfiles.js';
+import { registrarRutasUsuarios } from './modulos/usuarios/rutas-usuarios.js';
+import { registrarRutasSucursales } from './modulos/sucursales/rutas-sucursales.js';
+import { registrarRutasConfiguraciones } from './modulos/configuraciones/rutas-configuraciones.js';
 
 export async function construirServidor(configuracion = cargarConfiguracion()) {
   const servidor = Fastify({
@@ -39,8 +43,9 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   await servidor.register(cors, {
     origin: [configuracion.origenInterfaz],
     credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'],
     allowedHeaders: ['content-type', CABECERA_CSRF],
-    exposedHeaders: ['x-request-id'],
+    exposedHeaders: ['x-request-id', 'location'],
   });
 
   registrarErroresHttp(servidor);
@@ -48,6 +53,10 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   await servidor.register(async (modulo) => {
     registrarRutasAcceso(modulo, sesiones, configuracion);
   }, { prefix: '/api/v1/acceso' });
+  await servidor.register(async modulo => registrarRutasUsuarios(modulo), { prefix: '/api/v1/usuarios' });
+  await servidor.register(async modulo => registrarRutasPerfiles(modulo), { prefix: '/api/v1/perfiles' });
+  await servidor.register(async modulo => registrarRutasSucursales(modulo, sesiones), { prefix: '/api/v1/sucursales' });
+  await servidor.register(async modulo => registrarRutasConfiguraciones(modulo), { prefix: '/api/v1/configuraciones' });
 
   return { servidor, configuracion };
 }

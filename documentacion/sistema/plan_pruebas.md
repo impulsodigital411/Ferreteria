@@ -2,13 +2,13 @@
 
 Casos previstos del maestro 0.4. Usar un entorno aislado, datos de prueba y cuentas autorizadas. Vitest cubre reglas e integración de API y base de datos. Playwright cubre los recorridos de usuario. Lector, impresora y cámara se validan con hardware real cuando corresponde.
 
-Registrar por ejecución responsable, fecha, versión o commit, caso, resultado esperado, resultado observado y evidencia sin secretos. Las [pruebas de integridad SQL ejecutadas](base_datos.md#pruebas-ejecutadas) cubren la estructura inicial y la actualización sobre historial simulado. El 15/12/2026 se completó `MIG-01` sobre el historial real y se comprobó la restauración SQL de `RES-01` en una instancia aislada. Quedan pendientes los casos funcionales y la recuperación integral en otro servidor. [Evidencia de instalación](base_datos.md#instalación-en-dogoantix).
+Registrar por ejecución responsable, fecha, versión o commit, caso, resultado esperado, resultado observado y evidencia sin secretos. Las [pruebas de integridad SQL ejecutadas](base_datos.md#pruebas-ejecutadas) cubren la estructura inicial y la actualización sobre historial simulado. El 15/12/2026 se completó `MIG-01` sobre el historial real y se comprobó la restauración SQL de `RES-01` en una instancia aislada. Quedan pendientes los casos de los módulos por implementar y la recuperación integral en otro servidor. [Evidencia de instalación](base_datos.md#instalación-en-dogoantix).
 
 ## Base segura
 
 La implementación de HU-01 verificó `ACC-01` y la parte de sesiones independientes y revocación de `ACC-04` en MariaDB local aislada. También comprobó el rechazo de una sucursal ajena al iniciar sesión. [Pruebas de autenticación](autenticacion.md#pruebas-locales).
 
-El motor de permisos verificó `ACC-02`, `ACC-03`, el rechazo de escalamiento de `ACC-06` dentro de la administración reservada, y el registro de cambios de permisos de `AUD-00`. Quedan pendientes las reglas de delegación y último administrador, el cambio de sucursal y la auditoría de otras operaciones cuando se incorporen sus módulos. [Pruebas de permisos y auditoría](permisos.md#pruebas-locales).
+El motor de permisos verificó `ACC-02`, `ACC-03`, el rechazo de escalamiento de `ACC-06` dentro de la administración reservada y el registro de cambios de permisos de `AUD-00`. La API de administración verificó `SED-01`, `ACC-05` con escrituras concurrentes, `CFG-01` con control de versiones y `AUD-00` con reversión de escrituras ante fallos. Las pruebas ampliaron `ACC-04` con revocaciones por desactivación, cambios de credenciales y retiro de asignación. [Pruebas de usuarios](usuarios.md#integridad-errores-y-pruebas) y [pruebas de sucursales y configuración](sucursales.md#errores-y-pruebas).
 
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |
@@ -17,10 +17,10 @@ El motor de permisos verificó `ACC-02`, `ACC-03`, el rechazo de escalamiento de
 | ACC-03 | Concesión individual sobre perfil que deniega, denegación individual sobre perfil que concede y retiro de permiso durante la sesión | Aplicar primero la regla individual y denegar si faltan ambas. Mantener las acciones reservadas al Administrador y hacer efectivo el retiro en la petición siguiente. |
 | SED-01 | Empleado A solicita B sin permiso. Autorizado cambia sede | Rechazo del primero. Segundo opera solo en sede activa |
 | ACC-04 | Dos sesiones PC/celular, revocar una y cambiar permiso | Cada sesión se identifica por separado. Revocar una sesión y retirar un permiso según la política acordada. RNF-04 y RF-USR-04. |
-| ACC-05 | Intentar desactivar o degradar al último administrador activo | Rechazo sin dejar el sistema sin administrador, sujeto a ratificación de esta regla. D-02. |
+| ACC-05 | Intentar desactivar o degradar al último administrador operativo, o quitar su acceso a una sede activa | HTTP 409 y reversión de la escritura que dejaría al sistema sin administrador operativo. D-02 y D-03. |
 | ACC-06 | Operador delegado intenta concederse o conceder privilegios que no puede administrar | Rechazo en API y registro de cambios, sujeto a ratificación de la política de delegación. D-02. |
 | AUD-00 | Alta o cambio de permisos, sede o configuración | El registro base identifica actor, fecha, sede cuando corresponde y referencia, sin secretos. RF-USR-06 y D-07/D-13. |
-| CFG-01 | Cambiar configuración por sede. Invocar sin permiso | Cambio autorizado auditado. Ámbito ajeno rechazado, D-13 |
+| CFG-01 | Cambiar configuración por sede con la versión vigente, repetir con una versión anterior e invocar sin permiso | Cambio autorizado auditado, versión desactualizada rechazada con 409 y ámbito ajeno rechazado con 403. D-13. |
 | MIG-01 | Restaurar esquema aislado y aplicar línea base aprobada | Instalación limpia y actualización controlada en una base aislada, según línea base aprobada. Los registros históricos se conservan. RNF-05/06/07. |
 
 ## Catálogo e inventario

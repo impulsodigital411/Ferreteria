@@ -3,9 +3,12 @@ export const PERFIL_ADMINISTRADOR = 'administrador';
 export const CATALOGO_PERMISOS = {
   'permisos.administrar': { alcance: 'administrativo', descripcion: 'Administrar concesiones y restricciones' },
   'perfiles.consultar': { alcance: 'global', descripcion: 'Consultar perfiles' },
-  'sucursales.administrar': { alcance: 'global', descripcion: 'Administrar sucursales' },
+  'perfiles.administrar': { alcance: 'administrativo', descripcion: 'Administrar perfiles de acceso' },
+  'usuarios.administrar': { alcance: 'administrativo', descripcion: 'Administrar cuentas de usuarios' },
+  'sucursales.administrar': { alcance: 'administracion_sucursal', descripcion: 'Administrar sucursales' },
   'sucursales.reasignar': { alcance: 'administrativo', descripcion: 'Reasignar usuarios a sucursales' },
   'configuraciones.editar': { alcance: 'sucursal', descripcion: 'Editar configuración de la sucursal activa' },
+  'configuraciones.editar_general': { alcance: 'administrativo', descripcion: 'Administrar configuración general' },
   'catalogo.consultar': { alcance: 'sucursal', descripcion: 'Consultar el catálogo operativo' },
   'inventario.consultar': { alcance: 'sucursal', descripcion: 'Consultar existencias de la sucursal activa' },
   'inventario.consultar_otras_sucursales': { alcance: 'stock_externo', descripcion: 'Consultar existencias de otra sucursal autorizada' },

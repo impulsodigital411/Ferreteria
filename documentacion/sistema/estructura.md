@@ -45,6 +45,7 @@ aplicacion/
         conexion.ts
         errores-http.ts
         identificadores.ts
+        validaciones.ts
         migraciones.test.ts
       modulos/
         acceso/
@@ -59,9 +60,27 @@ aplicacion/
           evaluador.ts
           guardas.ts
           asignaciones.ts
+          rutas-asignaciones.ts
           permisos.test.ts
+        usuarios/
+          rutas-usuarios.ts
+          usuarios.ts
+          usuarios.test.ts
+          administracion-pruebas.ts
+        perfiles/
+          rutas-perfiles.ts
+          perfiles.ts
+        sucursales/
+          rutas-sucursales.ts
+          sucursales.ts
+          sucursales.test.ts
+        configuraciones/
+          rutas-configuraciones.ts
+          configuraciones.ts
+          valores.ts
       servicios/
         auditoria.ts
+        administrador-operativo.ts
       rutas/
         ruta-salud.ts
   interfaz/
@@ -104,6 +123,8 @@ tsconfig.base.json
 - `aplicacion/servidor/src/rutas/ruta-salud.ts` registra la salud general y la comprobación de MariaDB. Las pruebas de integración en `servidor.test.ts` usan `inject` y simulan indisponibilidad con un socket local. [Contrato y pruebas de la API](api.md).
 - `aplicacion/servidor/src/modulos/acceso/` implementa el ingreso, la consulta de identidad y el cierre de sesiones individuales. Incluye pruebas contra una instancia local temporal de MariaDB. [Autenticación y sesiones](autenticacion.md).
 - `aplicacion/servidor/src/modulos/permisos/` contiene el catálogo, las guardas Fastify y los cambios transaccionales de concesiones. `aplicacion/servidor/src/servicios/auditoria.ts` registra los eventos de las operaciones autorizadas. [Permisos](permisos.md) y [auditoría](auditoria.md).
+- `aplicacion/servidor/src/modulos/usuarios/` y `modulos/perfiles/` gestionan cuentas, perfiles personalizados y reglas explícitas de permisos. `servicios/administrador-operativo.ts` protege el acceso del último administrador en flujos de cuentas y de sedes. [Usuarios y perfiles](usuarios.md).
+- `aplicacion/servidor/src/modulos/sucursales/` y `modulos/configuraciones/` gestionan sedes y asignaciones, el cambio de sucursal de una sesión y la configuración por ámbito. [Sucursales](sucursales.md) y [configuración](configuracion.md).
 - `aplicacion/interfaz/src/punto-entrada.tsx`: montaje React y carga de estilos.
 - `aplicacion/interfaz/src/Aplicacion.tsx`: pantalla inicial mínima de verificación.
 - `aplicacion/interfaz/src/componentes/ui/tarjeta.tsx`: componente base estilo shadcn/ui.
@@ -134,6 +155,8 @@ Validación de la actualización de Vitest del 15/12/2026 desde la raíz del rep
 
 En la validación previa de la estructura, `npm run desarrollo` levantó ambos procesos con `concurrently` y liberó los puertos al detenerlos con `Ctrl+C`. `GET /api/salud` y la página inicial de la interfaz respondieron HTTP 200.
 
+El 17/12/2026 se verificó la API de administración en MariaDB 10.4.32 local aislada. Compilaron ambos workspaces. Aprobaron 70 pruebas de servidor y una de interfaz. La prueba adicional de CORS verificó los métodos de escritura desde el origen configurado. `npm audit` informó 0 vulnerabilidades. [Casos y evidencia](plan_pruebas.md#base-segura).
+
 ## Compatibilidad y auditoría de Vitest
 
 - El proyecto mantiene `engines.node: ">=20.19.0"`. Vitest 4.1.12 declara Node.js 20, 22 o 24 en adelante y admite Vite 6. `npm ls` confirmó que los dos workspaces comparten Vitest 4.1.12 y Vite 6.4.6. La ejecución se verificó en Node.js 24.12.0 LTS. [Vitest 4.1.12](https://github.com/vitest-dev/vitest/releases/tag/v4.1.12).
@@ -141,5 +164,5 @@ En la validación previa de la estructura, `npm run desarrollo` levantó ambos p
 
 ## Límites
 
-- Sin módulos de negocio ni pantallas finales.
-- No se modificaron `index.php`, `servidor-router.php`, `api/health.php`, `infraestructura/conexion_base.php`, `VERSION`, `database/schema.sql` ni `database/migraciones/`.
+- La API cubre la administración de accesos, sedes y configuración. Las pantallas de administración y los módulos de inventario, ventas y cajas quedan pendientes.
+- El esquema de la API de administración requiere la migración 005. [Esquema y actualización incremental](base_datos.md#actualización-incremental).

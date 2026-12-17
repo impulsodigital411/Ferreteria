@@ -1,6 +1,6 @@
 # Base de datos
 
-Esquema inicial para MariaDB 10.4 e InnoDB. La [fotografía de instalación](../../database/schema.sql) incluye el registro `_migraciones`, diez tablas de la base segura y los datos iniciales de permisos. La [migración 003](../../database/migraciones/003_crear_base_operativa.sql) incorpora las tablas y la [migración 004](../../database/migraciones/004_cargar_perfiles_y_permisos.sql) carga el catálogo y la matriz inicial aprobada.
+Esquema inicial para MariaDB 10.4 e InnoDB. La [fotografía de instalación](../../database/schema.sql) incluye el registro `_migraciones`, diez tablas de la base segura y los datos iniciales de permisos. La migración 003 incorpora las tablas. La 004 carga el catálogo y la matriz inicial aprobada. La 005 habilita el cambio de sede en la misma sesión y añade permisos administrativos reservados. [Actualización incremental](#actualización-incremental).
 
 Cada usuario tiene un único perfil obligatorio. Un perfil puede estar asignado a varios usuarios. Los permisos o restricciones de `usuario_permisos` tienen precedencia sobre las reglas del perfil. El motor aplica primero las restricciones del Administrador de sistema y deniega por defecto cuando no existe regla efectiva. [Matriz inicial aprobada](permisos.md#matriz-inicial-aprobada).
 
@@ -59,6 +59,7 @@ Los IDs nuevos son `BIGINT UNSIGNED`. Las fechas nuevas de creación, asignació
 | `sesiones.id` | `BIGINT UNSIGNED`, PK autoincremental | Identidad de cada sesión individual. |
 | `sesiones.usuario_id` | `BIGINT UNSIGNED`, obligatorio, parte de FK | Titular de la sesión. |
 | `sesiones.sucursal_activa_id` | `BIGINT UNSIGNED`, obligatorio, parte de FK | Única sede activa de la sesión. Junto al usuario referencia la asignación. |
+| `sesiones.sucursal_activa_desde` | `DATETIME(6)`, opcional | Instante UTC del último cambio de sede. Si falta, se usa `creada_en` para validar la antigüedad de la asignación. |
 | `sesiones.token_hash` | `VARBINARY(64)`, obligatorio y único | Huella binaria de 32 a 64 bytes. El token original permanece fuera de la base. |
 | `sesiones.creada_en` | `DATETIME(6)`, obligatorio, UTC por defecto | Inicio de sesión y referencia del límite absoluto. |
 | `sesiones.expira_en` | `DATETIME(6)`, obligatorio | Vencimiento por actividad, renovable hasta el límite absoluto y posterior al inicio. |
@@ -93,6 +94,12 @@ erDiagram
         int id PK
         varchar nombre UK
     }
+    sesiones {
+        bigint id PK
+        bigint usuario_id FK
+        bigint sucursal_activa_id FK
+        datetime sucursal_activa_desde
+    }
     perfiles ||--o{ usuarios : asigna
     perfiles ||--o{ perfil_permisos : tiene
     permisos ||--o{ perfil_permisos : identifica
@@ -109,7 +116,7 @@ erDiagram
 - Las FK usan `RESTRICT` para proteger referencias existentes. Las tablas asociativas tienen PK compuestas por sus dos referencias.
 - Registrar el perfil antes de dar de alta al usuario. `fk_usuarios_perfil` exige un perfil existente e impide eliminarlo mientras haya usuarios asignados. La asignación admite cambios a otro perfil existente.
 - Una sesión apunta a un par usuario y sucursal registrado. El servicio comprueba vigencia, usuario activo, perfil activo, sede activa y asignación vigente antes de renovar la sesión. El cierre conserva la fila histórica y registra la revocación. [Vigencia de las sesiones](autenticacion.md#persistencia-y-vigencia).
-- La unicidad de configuraciones admite un valor general y uno por sede para la misma clave. La resolución de la configuración efectiva y las actualizaciones por versión pertenecen a la operación que la consume. No almacenar credenciales en esta tabla.
+- La unicidad de configuraciones admite un valor general y uno por sede para la misma clave. El servicio de configuración resuelve el valor efectivo y actualiza la versión de manera atómica. La tabla se reserva para configuración funcional. [Configuración del negocio](configuracion.md#precedencia-y-concurrencia).
 - Los disparadores `impedir_edicion_evento` e `impedir_borrado_evento` bloquean `UPDATE` y `DELETE` en auditoría. Registrar el evento junto con la operación de negocio. Los permisos DDL quedan reservados a la cuenta de mantenimiento autorizada.
 - El motor consulta las concesiones vigentes en cada operación y aplica la precedencia individual aprobada. Los cambios autorizados y sus eventos se confirman juntos. [Permisos](permisos.md) y [auditoría](auditoria.md).
 
@@ -132,8 +139,8 @@ erDiagram
 ### Instalación limpia
 
 1. Identificar la instancia aislada autorizada y verificar que la base seleccionada está vacía. Usar MariaDB 10.4 con comprobaciones FK y CHECK activas.
-2. Ejecutar `database/schema.sql` de principio a fin con el cliente MariaDB configurado en `utf8mb4` y sin `--force`. La fotografía instala el DDL y confirma los datos iniciales junto con los registros de `003` y `004`.
-3. Verificar las once tablas InnoDB, los dos disparadores y las dos filas de `_migraciones`. La base limpia contiene cuatro perfiles, 16 permisos y 15 concesiones de perfil.
+2. Ejecutar `database/schema.sql` de principio a fin con el cliente MariaDB configurado en `utf8mb4` y sin `--force`. La fotografía instala el DDL y confirma los datos iniciales junto con los registros de `003`, `004` y `005`.
+3. Verificar las once tablas InnoDB, los dos disparadores, la columna `sesiones.sucursal_activa_desde` y las tres filas de `_migraciones`. La base limpia contiene cuatro perfiles, 19 permisos y 15 concesiones de perfil.
 
 Ejemplo para un entorno aislado con un archivo de opciones privado y un nombre de base previamente verificados:
 
@@ -143,15 +150,21 @@ mariadb --defaults-file="$CONFIG_AISLADA" --default-character-set=utf8mb4 "$BASE
 
 ### Actualización incremental
 
-1. Usar una base existente autorizada y respaldada. Verificar destino, inventario e historial. `003` requiere el registro existente y las tablas operativas ausentes. `004` requiere que `003` figure aplicada y que sus tablas estén presentes.
+1. Usar una base existente autorizada y respaldada. Verificar destino, inventario e historial. `003` requiere el registro existente y las tablas operativas ausentes. Para `004` y `005`, comprobar que el incremento anterior figure aplicado y que el estado instalado coincida con lo esperado.
 2. Usar un solo ejecutor y ejecutar el incremento pendiente con el cliente en `utf8mb4` y sin `--force`. Cuando el nombre ya figura en `_migraciones`, verificar el estado instalado y omitir la ejecución.
-3. Verificar el DDL de `003` o los datos de `004` antes de registrar el archivo. El actualizador registra el nombre exacto una vez. En una ejecución manual autorizada, el operador lo registra tras la verificación.
-4. Ante un error, conservar el historial y revisar el estado antes de reintentar. El DDL de `003` puede confirmar sentencias parcialmente. El DML de `004` se ejecuta en una sola transacción y el cliente debe detenerse ante el primer fallo. [Confirmaciones implícitas de MariaDB](https://mariadb.com/docs/server/reference/sql-statements/transactions/sql-statements-that-cause-an-implicit-commit).
+3. Verificar la estructura y los datos afectados antes de registrar el nombre exacto del archivo una sola vez. En una ejecución manual autorizada, el operador registra el incremento tras la verificación.
+4. Ante un error, detener el cliente, conservar el historial y revisar el estado antes de reintentar. El DDL de `003` y `005` puede quedar aplicado si falla una sentencia posterior. `004` y la carga de permisos de `005` ejecutan sus cambios de datos en una transacción por incremento. [Confirmaciones implícitas de MariaDB](https://mariadb.com/docs/server/reference/sql-statements/transactions/sql-statements-that-cause-an-implicit-commit).
 
-La migración `004` incorpora las reglas ausentes de la matriz inicial. Conserva los perfiles, las descripciones, los efectos de perfil y las excepciones individuales preexistentes. El Administrador mantiene el acceso de sistema desde el motor de autorización. [Matriz inicial aprobada](permisos.md#matriz-inicial-aprobada).
+| Incremento | Verificación específica |
+|---|---|
+| [003_crear_base_operativa.sql](../../database/migraciones/003_crear_base_operativa.sql) | Diez tablas operativas y dos disparadores de auditoría. |
+| [004_cargar_perfiles_y_permisos.sql](../../database/migraciones/004_cargar_perfiles_y_permisos.sql) | Perfiles, catálogo y reglas ausentes de la matriz inicial. Conserva las reglas preexistentes. |
+| [005_habilitar_administracion.sql](../../database/migraciones/005_habilitar_administracion.sql) | Columna de sesión opcional y claves `usuarios.administrar`, `perfiles.administrar` y `configuraciones.editar_general`. Conserva sesiones anteriores, perfiles, concesiones y excepciones. |
+
+Ejemplo para aplicar `005` en una base aislada que ya tiene `004` registrada:
 
 ```sh
-mariadb --defaults-file="$CONFIG_AISLADA" --default-character-set=utf8mb4 "$BASE_AISLADA" < database/migraciones/004_cargar_perfiles_y_permisos.sql
+mariadb --defaults-file="$CONFIG_AISLADA" --default-character-set=utf8mb4 "$BASE_AISLADA" < database/migraciones/005_habilitar_administracion.sql
 ```
 
 Comprobaciones de estructura y registro en el destino aislado:
@@ -163,6 +176,8 @@ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'
 ORDER BY TABLE_NAME;
 SHOW TRIGGERS;
 SELECT id, nombre, aplicada_en FROM _migraciones ORDER BY id;
+SHOW COLUMNS FROM sesiones LIKE 'sucursal_activa_desde';
+SELECT modulo, accion FROM permisos ORDER BY modulo, accion;
 SELECT p.codigo, c.modulo, c.accion, pp.efecto
 FROM perfil_permisos AS pp
 JOIN perfiles AS p ON p.id = pp.perfil_id
@@ -170,9 +185,9 @@ JOIN permisos AS c ON c.id = pp.permiso_id
 ORDER BY p.codigo, c.modulo, c.accion;
 ```
 
-En una actualización manual autorizada de `004`, registrar `INSERT INTO _migraciones (nombre) VALUES ('004_cargar_perfiles_y_permisos.sql');` después de superar las verificaciones y si el ejecutor aún no registró el archivo.
+En una actualización manual autorizada de `005`, registrar `INSERT INTO _migraciones (nombre) VALUES ('005_habilitar_administracion.sql');` después de verificar el resultado y comprobar que el ejecutor aún no registró el archivo.
 
-Una instalación limpia registra los incrementos que incorpora la fotografía. El último estado comprobado de la base compartida conserva `002_crear_base_erp_ferreteria.sql` y registra `003_crear_base_operativa.sql`. La ejecución de `004` se verificó en una instancia aislada.
+Una instalación limpia registra los incrementos que incorpora la fotografía. El último estado comprobado de la base compartida conserva `002_crear_base_erp_ferreteria.sql` y registra `003_crear_base_operativa.sql`. La aplicación de `004` y `005` está pendiente en la base compartida. Ambos incrementos se verificaron en una instancia aislada.
 
 ### Instalación en dogoantix
 
@@ -187,9 +202,13 @@ El 15/12/2026 se aplicó `003_crear_base_operativa.sql` de `2c17fc5` a `ferreter
 
 ## Pruebas ejecutadas
 
+### Instalación y actualización de administración
+
+En MariaDB 10.4.32, la instalación limpia con `schema.sql` y la actualización incremental con `004` y `005` coincidieron en estructura, cuatro perfiles, 19 permisos y 15 concesiones. El ensayo verificó que las sesiones previas conservan sus datos y el registro histórico permanece intacto. Repetir el SQL de `005` conservó el resultado. [Evidencia en migraciones.test.ts](../../aplicacion/servidor/src/infraestructura/migraciones.test.ts).
+
 ### Carga inicial de permisos
 
-En MariaDB 10.4.32 se comparó la instalación limpia con una base que partía de `003`. Coincidieron las once tablas InnoDB, los dos disparadores, los cuatro perfiles, los 16 permisos y las 15 concesiones. La actualización conservó los registros anteriores. También se verificó la repetición del incremento con reglas preexistentes y la reversión de la carga al fallar una concesión. [Ejecución de las pruebas con MariaDB aislada](permisos.md#pruebas-locales).
+En la validación de `004` en MariaDB 10.4.32 se comparó su fotografía de instalación con una base que partía de `003`. Coincidieron las once tablas InnoDB, los dos disparadores, los cuatro perfiles, los 16 permisos y las 15 concesiones. La actualización conservó los registros anteriores. También se verificó la repetición del incremento con reglas preexistentes y la reversión de la carga al fallar una concesión. [Ejecución de las pruebas con MariaDB aislada](permisos.md#pruebas-locales).
 
 ### Esquema de la migración 003
 

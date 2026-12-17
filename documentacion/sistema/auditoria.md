@@ -1,16 +1,20 @@
 # Auditoría transversal
 
-`aplicacion/servidor/src/servicios/auditoria.ts` registra eventos de negocio en `eventos_auditoria` para D-07. Recibe la consulta de una transacción activa, el contexto de la operación autorizada y un descriptor tipado. El servicio de cambios de permisos lo usa para confirmar la mutación y su evento en un solo commit de MariaDB. Si el evento falla, la transacción revierte la mutación.
+`aplicacion/servidor/src/servicios/auditoria.ts` registra eventos de negocio en `eventos_auditoria` para D-07. Recibe la consulta de una transacción activa, el contexto de la operación autorizada y un descriptor tipado. Los módulos de administración confirman cada mutación y su evento en la misma transacción. Si el evento falla, la transacción revierte la mutación.
 
 ## Datos registrados
 
 | Dato | Origen |
 |---|---|
-| Usuario y sucursal | Sesión y alcance verificados por el backend. La sucursal es `NULL` para cambios de alcance global. |
+| Usuario y sucursal | Identidad y alcance verificados por el backend. Un evento global sin sede asociada registra `NULL`. |
 | Fecha UTC | Valor predeterminado de `ocurrido_en` en MariaDB. |
-| Acción, entidad y referencia | Clave del catálogo, entidad admitida y su ID decimal. |
+| Acción, entidad y referencia | Clave del catálogo o `sesiones.cambiar_sucursal`, entidad admitida y su ID decimal. |
 | ID de solicitud | UUID generado por Fastify y conservado en `detalle`. |
 | Cambio de permiso | Clave del permiso y efectos anterior y posterior. `null` representa la ausencia de una regla explícita. |
+| Alta, edición y desactivación | Tipo de operación. Las ediciones de cuentas, perfiles y sedes guardan solo los nombres de los campos modificados. |
+| Asignación y revocación de sede | Operación, usuario afectado y sucursal. |
+| Cambio de sucursal activa | Sucursal anterior y destino del cambio. |
+| Configuración | Clave admitida, versión y valores booleanos anterior y nuevo. El valor anterior puede ser `null` si faltaba un valor explícito. |
 
 El escritor construye el JSON desde campos admitidos y omite cuerpos de solicitudes, credenciales, tokens, hashes y texto libre. Los disparadores existentes protegen las filas frente a edición y borrado. Los cambios repetidos con el mismo efecto conservan un solo evento por transición efectiva. [Registro de eventos en OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude).
 
@@ -23,3 +27,5 @@ Los errores HTTP conservan su trazabilidad técnica con el ID de solicitud. Las 
 ## Pruebas locales
 
 En MariaDB 10.4.32 aislada se comprobó la persistencia del actor, la sucursal, la fecha y la referencia, el descarte de detalles libres y la denegación de escrituras de auditoría fuera de una transacción. Se retiró el permiso de inserción de eventos de la cuenta ficticia y se verificó que el cambio de permiso se revirtió. Los disparadores rechazaron la edición y el borrado de un evento existente. [Ejecución de la suite](permisos.md#pruebas-locales).
+
+Las suites de administración comprobaron los metadatos de usuarios y cambios de sede, y la reversión de cuentas, asignaciones y versiones de configuración cuando falla la escritura de auditoría. [Pruebas de usuarios](usuarios.md#integridad-errores-y-pruebas) y [pruebas de sucursales](sucursales.md#errores-y-pruebas).

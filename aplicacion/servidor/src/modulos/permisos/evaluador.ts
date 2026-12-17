@@ -2,6 +2,7 @@ import type { Consultar } from '../../infraestructura/conexion.js';
 import { ErrorHttp } from '../../infraestructura/errores-http.js';
 import { esIdPersistente } from '../../infraestructura/identificadores.js';
 import type { ContextoSesion } from '../acceso/sesiones.js';
+import { leerConfiguracionStock } from '../configuraciones/valores.js';
 import { CATALOGO_PERMISOS, esClavePermiso, PERFIL_ADMINISTRADOR, type ClavePermiso, type EfectoPermiso } from './catalogo.js';
 
 type Efectos = { individual: EfectoPermiso | null; perfil: EfectoPermiso | null };
@@ -37,13 +38,7 @@ async function permitirStockExterno(consultar: Consultar, sesion: ContextoSesion
     LOCK IN SHARE MODE`, [sesion.usuario.id, sucursalId]);
   if (!asignacion) return false;
 
-  const [configuracion] = await consultar<{ tipo: string; valor: string }[]>(`
-    SELECT JSON_TYPE(valor) AS tipo, JSON_UNQUOTE(valor) AS valor
-    FROM configuraciones
-    WHERE clave = ? AND (sucursal_id = CAST(? AS UNSIGNED) OR sucursal_id IS NULL)
-    ORDER BY sucursal_id IS NULL LIMIT 1
-    LOCK IN SHARE MODE`, ['inventario.consulta_otras_sucursales', sesion.sucursalActiva.id]);
-  return !configuracion || (configuracion.tipo === 'BOOLEAN' && configuracion.valor === 'true');
+  return (await leerConfiguracionStock(consultar, sesion.sucursalActiva.id, true)).valorEfectivo;
 }
 
 export async function autorizarPermiso(
@@ -60,6 +55,16 @@ export async function autorizarPermiso(
     const vista = solicitud.vistaAuditoria;
     if (vista !== 'auditoria.consultar_simple' && vista !== 'auditoria.consultar_avanzada') throw new ErrorHttp(403);
     if (!administrador && await obtenerEfecto(consultar, sesion, vista) !== 'conceder') throw new ErrorHttp(403);
+  }
+
+  if (alcance === 'administracion_sucursal') {
+    if (sucursalId === undefined) {
+      if (!administrador) throw new ErrorHttp(403);
+      return null;
+    }
+    if (!esIdPersistente(sucursalId)) throw new ErrorHttp(400);
+    if (!administrador && sucursalId !== sesion.sucursalActiva.id) throw new ErrorHttp(403);
+    return sucursalId;
   }
 
   if (alcance === 'global' || alcance === 'administrativo') {

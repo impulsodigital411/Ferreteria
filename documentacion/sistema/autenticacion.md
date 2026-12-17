@@ -21,7 +21,7 @@ El cuerpo de éxito incluye `ok`, `usuario` (`id`, `nombreUsuario`, `nombre`), `
 
 ## Persistencia y vigencia
 
-Cada token corresponde a una fila independiente de `sesiones`. Un nuevo ingreso con una cookie anterior revoca esa fila en la misma transacción que crea la nueva. El cierre revoca la sesión presentada y conserva el historial. Para reconocer una sesión se verifica su vigencia, revocación, usuario activo, perfil activo, sucursal activa y asignación actual. También se verifica que la asignación existiera al crear la sesión.
+Cada token corresponde a una fila independiente de `sesiones`. Un nuevo ingreso con una cookie anterior revoca esa fila en la misma transacción que crea la nueva. El cierre revoca la sesión presentada y conserva el historial. Para reconocer una sesión se verifica su vigencia, revocación, usuario activo, perfil activo, sucursal activa y asignación actual. La asignación debe remontarse a `sucursal_activa_desde`, o a `creada_en` cuando la sesión sigue en su sede inicial. El [cambio de sede](sucursales.md#asignaciones-y-sucursal-activa) conserva la cookie y el plazo absoluto. Las desactivaciones, cambios de credenciales y retiros de asignaciones revocan las sesiones afectadas.
 
 `creada_en` fija el inicio del límite absoluto. `expira_en` fija el plazo de inactividad y se actualiza bajo bloqueo de fila al valor menor entre el límite absoluto y el nuevo plazo por actividad. Los vencimientos y la revocación usan el reloj UTC de MariaDB. [Tablas de acceso](base_datos.md#asignaciones-y-sesiones).
 

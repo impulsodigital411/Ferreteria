@@ -25,6 +25,10 @@ La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparac
 - [Autenticación y sesiones](documentacion/sistema/autenticacion.md)
 - [Permisos y sucursal activa](documentacion/sistema/permisos.md)
 - [Auditoría transversal](documentacion/sistema/auditoria.md)
+- [Usuarios y perfiles](documentacion/sistema/usuarios.md)
+- [Sucursales y asignaciones](documentacion/sistema/sucursales.md)
+- [Configuración del negocio](documentacion/sistema/configuracion.md)
+- [Estructura técnica](documentacion/sistema/estructura.md)
 - [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
 - [Plan de pruebas](documentacion/sistema/plan_pruebas.md)
 
