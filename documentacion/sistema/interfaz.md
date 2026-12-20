@@ -24,7 +24,7 @@ En desarrollo, Vite usa `http://127.0.0.1:5173` y el cliente llama a Fastify en 
 
 La compilación de ambos workspaces y las suites de Vitest aprobaron con 70 pruebas del servidor y 3 de interfaz. Playwright aprobó 5 recorridos en Chromium con Fastify real y MariaDB 10.4.32 temporal. Se verificaron el ingreso con elección de sede, la cookie y expiración, la paginación, los cambios de cuentas y perfiles, las asignaciones, el cambio de sede en celular, la navegación por permisos y el conflicto HTTP 409 entre dos pestañas.
 
-Para reproducir la integración, usar una instalación MariaDB 10.4 compatible con la utilidad de XAMPP y Chromium de Playwright. La suite levanta Vite y Fastify en los puertos locales habituales y crea una instancia temporal de base con datos ficticios y el esquema hasta 005. El proceso retira esa instancia al terminar.
+Para reproducir la integración, usar una instalación MariaDB 10.4 compatible con la utilidad de XAMPP y Chromium de Playwright. La suite levanta Vite y Fastify en los puertos locales habituales y crea una instancia temporal con datos ficticios y el esquema consolidado. El proceso retira esa instancia al terminar.
 
 ```powershell
 $env:FERRETERIA_PRUEBAS_MARIADB_BIN = 'F:\xampp\mysql\bin'

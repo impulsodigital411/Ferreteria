@@ -17,6 +17,7 @@ const test = base.extend<object, { entorno: Entorno }>({
       const historial = await entorno.db.query<{ nombre: string }[]>('SELECT nombre FROM _migraciones ORDER BY id');
       expect(historial.map(fila => fila.nombre)).toEqual([
         '003_crear_base_operativa.sql', '004_cargar_perfiles_y_permisos.sql', '005_habilitar_administracion.sql',
+        '006_crear_inventario.sql',
       ]);
       await entorno.db.query("UPDATE usuarios SET nombre = 'Marina Sosa' WHERE id = 1");
       await entorno.db.query("UPDATE usuarios SET nombre = 'Pablo Rivas' WHERE id = 2");

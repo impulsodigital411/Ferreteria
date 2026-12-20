@@ -81,7 +81,7 @@ npm run pruebas
 
 También existen variantes por workspace: `compilar:servidor`, `compilar:interfaz`, `pruebas:servidor`, `pruebas:interfaz`.
 
-La prueba E2E usa Chromium de Playwright y una instancia nueva de MariaDB hasta la migración 005. Desde Windows con XAMPP, indicar la carpeta de binarios de MariaDB. [Entorno, evidencia y capturas](documentacion/sistema/interfaz.md#pruebas-y-capturas).
+La prueba E2E usa Chromium de Playwright y una instancia nueva de MariaDB con el esquema consolidado. Desde Windows con XAMPP, indicar la carpeta de binarios de MariaDB. [Entorno, evidencia y capturas](documentacion/sistema/interfaz.md#pruebas-y-capturas).
 
 ```powershell
 $env:FERRETERIA_PRUEBAS_MARIADB_BIN = 'F:\xampp\mysql\bin'

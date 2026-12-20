@@ -25,6 +25,8 @@ El motor de permisos verificó `ACC-02`, `ACC-03`, el rechazo de escalamiento de
 
 ## Catálogo e inventario
 
+La validación de `006` en MariaDB 10.4.32 aislada cubrió instalación limpia y actualización, deduplicación concurrente de código, conversiones, integridad por sede, conciliación inicial, costeo, movimientos, precios y metadatos de adjuntos a nivel SQL. Los recorridos de API, el lector y la cámara se comprobarán cuando estén implementados sus módulos. [Pruebas de inventario](base_datos.md#instalación-y-actualización-de-inventario).
+
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |
 | CAT-01 | Escanear código conocido y desconocido. Repetir alta | Reutiliza variante. Código ambiguo rechazado. No duplica |

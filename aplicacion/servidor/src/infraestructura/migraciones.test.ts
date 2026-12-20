@@ -8,6 +8,7 @@ const binarios = process.env.FERRETERIA_PRUEBAS_MARIADB_BIN;
 const nombreEstructura = '003_crear_base_operativa.sql';
 const nombreDatos = '004_cargar_perfiles_y_permisos.sql';
 const nombreAdministracion = '005_habilitar_administracion.sql';
+const nombreInventario = '006_crear_inventario.sql';
 const historial = 'SELECT id, nombre, CAST(aplicada_en AS CHAR) AS aplicada_en FROM _migraciones ORDER BY id';
 const perfilesIniciales = ['administrador', 'deposito', 'encargado', 'vendedor'];
 const concesionesIniciales = {
@@ -47,10 +48,11 @@ describe.runIf(Boolean(binarios))('instalación limpia y migración incremental 
   let estructura: string;
   let datosIniciales: string;
   let administracion: string;
+  let inventario: string;
 
   beforeAll(async () => {
     base = await iniciarMariaDbDePruebas(binarios!);
-    [estructura, datosIniciales, administracion] = await Promise.all([nombreEstructura, nombreDatos, nombreAdministracion].map(nombre =>
+    [estructura, datosIniciales, administracion, inventario] = await Promise.all([nombreEstructura, nombreDatos, nombreAdministracion, nombreInventario].map(nombre =>
       readFile(new URL(`../../../../database/migraciones/${nombre}`, import.meta.url), 'utf8')));
   }, 55_000);
   afterAll(async () => base?.cerrar());
@@ -77,22 +79,28 @@ describe.runIf(Boolean(binarios))('instalación limpia y migración incremental 
     expect(concesiones).toEqual(Object.entries(concesionesIniciales).flatMap(([perfil, claves]) =>
       claves.map(permiso => ({ perfil, permiso, efecto: 'conceder' }))));
     const registros = await conexion.query<{ nombre: string }[]>(historial);
-    expect(registros.map(({ nombre }) => nombre)).toEqual([nombreEstructura, nombreDatos, nombreAdministracion]);
+    expect(registros.map(({ nombre }) => nombre)).toEqual([nombreEstructura, nombreDatos, nombreAdministracion, nombreInventario]);
     const { definiciones, disparadores } = await leerDefiniciones(conexion);
-    expect(definiciones).toHaveLength(11);
+    expect(definiciones).toHaveLength(31);
     expect(definiciones.every(({ motor }) => motor === 'InnoDB')).toBe(true);
-    expect(disparadores).toHaveLength(2);
+    expect(disparadores).toHaveLength(13);
     const [conteos] = await conexion.query<{ usuarios: bigint; excepciones: bigint }[]>(`
       SELECT (SELECT COUNT(*) FROM usuarios) AS usuarios, (SELECT COUNT(*) FROM usuario_permisos) AS excepciones`);
     expect(Number(conteos.usuarios)).toBe(0);
     expect(Number(conteos.excepciones)).toBe(0);
   });
 
-  it('actualiza con 004 y 005 con la misma estructura y datos y conserva el historial anterior', async () => {
+  it('actualiza hasta 006 con la misma estructura y datos y conserva el historial y las excepciones anteriores', async () => {
     const conexion = base.administrador;
     await conexion.query('USE ferreteria_mya');
     const limpia = await leerDatosIniciales(conexion);
     const definiciones = await leerDefiniciones(conexion);
+    const unidades = await conexion.query('SELECT codigo, nombre, dimension, escala FROM unidades ORDER BY codigo');
+    expect(unidades).toEqual([
+      { codigo: 'kg', nombre: 'Kilogramo', dimension: 'masa', escala: 4 },
+      { codigo: 'm', nombre: 'Metro', dimension: 'longitud', escala: 4 },
+      { codigo: 'u', nombre: 'Unidad', dimension: 'conteo', escala: 0 },
+    ]);
     await prepararInstalacionAnterior('actualizacion');
 
     const previo = await conexion.query<{ nombre: string }[]>(historial);
@@ -106,14 +114,25 @@ describe.runIf(Boolean(binarios))('instalación limpia y migración incremental 
     await conexion.query('INSERT INTO sesiones (usuario_id, sucursal_activa_id, token_hash, expira_en) VALUES (1, 1, UNHEX(REPEAT(\'00\', 32)), UTC_TIMESTAMP(6) + INTERVAL 1 HOUR)');
     await conexion.query(administracion);
     await conexion.query(administracion);
+    await conexion.query('INSERT INTO _migraciones (nombre) VALUES (?)', [nombreAdministracion]);
+    await conexion.query("INSERT INTO usuario_permisos (usuario_id, permiso_id, efecto) SELECT 1, id, 'denegar' FROM permisos WHERE modulo='inventario' AND accion='ajustar'");
+    const excepciones = await conexion.query('SELECT * FROM usuario_permisos');
+    const sesiones = await conexion.query('SELECT * FROM sesiones');
+    const hastaAdministracion = await conexion.query(historial);
+    await conexion.query(inventario);
+    await conexion.query(inventario);
+    expect(await conexion.query(historial)).toEqual(hastaAdministracion);
+    expect(await conexion.query('SELECT * FROM usuario_permisos')).toEqual(excepciones);
+    expect(await conexion.query('SELECT * FROM sesiones')).toEqual(sesiones);
     const [sesion] = await conexion.query<{ sucursal_activa_desde: null }[]>('SELECT sucursal_activa_desde FROM sesiones WHERE id = 1');
     expect(sesion.sucursal_activa_desde).toBeNull();
     expect(await leerDatosIniciales(conexion)).toEqual(limpia);
     expect(await leerDefiniciones(conexion)).toEqual(definiciones);
-    await conexion.query('INSERT INTO _migraciones (nombre) VALUES (?)', [nombreAdministracion]);
+    expect(await conexion.query('SELECT codigo, nombre, dimension, escala FROM unidades ORDER BY codigo')).toEqual(unidades);
+    await conexion.query('INSERT INTO _migraciones (nombre) VALUES (?)', [nombreInventario]);
     const actualizado = await conexion.query<{ nombre: string }[]>(historial);
-    expect(actualizado.slice(0, -2)).toEqual(previo);
-    expect(actualizado.slice(-2).map(({ nombre }) => nombre)).toEqual([nombreDatos, nombreAdministracion]);
+    expect(actualizado.slice(0, -3)).toEqual(previo);
+    expect(actualizado.slice(-3).map(({ nombre }) => nombre)).toEqual([nombreDatos, nombreAdministracion, nombreInventario]);
   });
 
   it('preserva perfiles, concesiones y excepciones existentes al aplicar y reintentar 004', async () => {

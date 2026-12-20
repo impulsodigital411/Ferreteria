@@ -64,6 +64,17 @@ La [migración 004](../../database/migraciones/004_cargar_perfiles_y_permisos.sq
 
 El cobro se autoriza en la sucursal activa. La consulta de stock externo del Vendedor exige una asignación vigente y la configuración del negocio habilitada. Los flujos de negocio usarán estas claves cuando se implementen sus rutas.
 
+## Claves de inventario
+
+`006_crear_inventario.sql` agrega las claves siguientes al catálogo. El Administrador obtiene acceso por la regla del sistema. Los perfiles predeterminados conservan sus 15 concesiones iniciales y las claves nuevas admiten delegación explícita. [Migraciones](base_datos.md#actualización-incremental).
+
+| Alcance | Claves |
+|---|---|
+| General | `catalogo.editar`, `proveedores.editar`, `precios.editar_general`, `precios.ajustar_masivo`. |
+| Sucursal activa | `compras.consultar`, `compras.registrar`, `compras.consultar_adjuntos`, `precios.editar_sucursal`. |
+
+El futuro servicio de ajuste masivo deberá comprobar también la clave de edición del ámbito elegido. La consulta de adjuntos desde auditoría avanzada deberá comprobar el permiso de la vista, el permiso de adjuntos y el acceso a la sede. Se mantienen las claves expresas para costos y ganancias.
+
 ## Pruebas locales
 
 El 15/12/2026 aprobaron la compilación, 58 pruebas del servidor y una de la interfaz. La suite usó MariaDB 10.4.32 aislada y datos ficticios. Se comprobó la precedencia en ambos sentidos, el cobro de Vendedor y Encargado, el stock externo sujeto a configuración, las restricciones del Administrador y la auditoría de cambios. La instalación limpia y la actualización con `004` produjeron el mismo catálogo y concesiones iniciales. [Cómo ejecutar las pruebas con MariaDB temporal](autenticacion.md#pruebas-locales).
