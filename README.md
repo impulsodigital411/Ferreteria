@@ -28,6 +28,7 @@ La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparac
 - [Usuarios y perfiles](documentacion/sistema/usuarios.md)
 - [Sucursales y asignaciones](documentacion/sistema/sucursales.md)
 - [Configuración del negocio](documentacion/sistema/configuracion.md)
+- [Interfaz administrativa](documentacion/sistema/interfaz.md)
 - [Estructura técnica](documentacion/sistema/estructura.md)
 - [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
 - [Plan de pruebas](documentacion/sistema/plan_pruebas.md)
@@ -38,7 +39,7 @@ Consultar las [reglas para agentes](AGENTS.md) y el [plan de entregas](documenta
 
 ## Base técnica local (Node.js + Fastify + React)
 
-La base técnica del monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. No incluye módulos funcionales del negocio.
+El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, sucursales y configuración. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md).
 
 ### Requisitos
 
@@ -56,7 +57,7 @@ npm install
 ### Configuración local
 
 - Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` solo si se necesita cambiar puerto, host u origen. Valores predeterminados: `PUERTO_SERVIDOR=3001`, `HOST_SERVIDOR=127.0.0.1`, `ORIGEN_INTERFAZ=http://127.0.0.1:5173`.
-- Interfaz: `aplicacion/interfaz/.env.example` es opcional (nombre de aplicación).
+- Interfaz: `aplicacion/interfaz/.env.example` muestra el ajuste opcional `VITE_API_ORIGEN`. Los valores predeterminados usan la API local en desarrollo y el mismo origen en producción.
 - La comprobación de MariaDB usa el `.env.local` privado de la raíz y requiere el túnel autorizado. La salud general de Fastify está disponible con la configuración HTTP predeterminada. [API base](documentacion/sistema/api.md).
 
 ### Ejecución en desarrollo
@@ -80,10 +81,11 @@ npm run pruebas
 
 También existen variantes por workspace: `compilar:servidor`, `compilar:interfaz`, `pruebas:servidor`, `pruebas:interfaz`.
 
-Prueba E2E (Playwright, requiere navegador instalado; Playwright descarga Chromium si hay red):
+La prueba E2E usa Chromium de Playwright y una instancia nueva de MariaDB hasta la migración 005. Desde Windows con XAMPP, indicar la carpeta de binarios de MariaDB. [Entorno, evidencia y capturas](documentacion/sistema/interfaz.md#pruebas-y-capturas).
 
-```sh
-npm run pruebas:extremo-a-extremo
+```powershell
+$env:FERRETERIA_PRUEBAS_MARIADB_BIN = 'F:\xampp\mysql\bin'
+npm.cmd run pruebas:extremo-a-extremo
 ```
 
 El script combinado `npm run desarrollo` levanta backend y frontend a la vez en Windows (usa concurrently) y se detiene con Ctrl+C.

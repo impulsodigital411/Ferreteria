@@ -43,6 +43,7 @@ Los servicios y contratos compartidos se incorporan cuando existe un uso real. L
 - **Permisos.** El motor verifica módulo, acción y alcance de sucursal en la transacción de la operación. Las restricciones del Administrador de sistema tienen prioridad sobre los permisos individuales, que a su vez prevalecen sobre el perfil. La denegación es el valor predeterminado. La administración de cuentas, perfiles y reasignaciones queda reservada al Administrador. Los cambios de cuentas y sedes que puedan retirar el último acceso administrativo comparten un bloqueo transaccional y verifican que quede un administrador operativo. [Catálogo y política de permisos](permisos.md).
 - **Sucursal y caja.** La sede activa pertenece a la sesión y se valida en cada petición. Cada operación conserva su sede. La caja se identifica por su ID y su sucursal. La regla de cambio de sede con ventas o cajas abiertas queda pendiente.
 - **Trazabilidad y datos privados.** Los cambios de permisos registran actor, alcance y acción dentro de la transacción. Los módulos reutilizan el escritor de eventos y aplican permisos expresos a datos sensibles. [Auditoría transversal](auditoria.md) y [modelo conceptual](modelo_datos.md).
+- **Interfaz administrativa.** Los módulos React consumen los contratos HTTP y consultan las capacidades que el servidor calcula con el motor de permisos. El cliente mantiene la identidad en memoria y el navegador conserva la cookie de sesión. [Interfaz administrativa](interfaz.md).
 
 ## Migraciones y transición
 

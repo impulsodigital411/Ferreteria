@@ -94,17 +94,30 @@ aplicacion/
     vitest.config.ts
     playwright.config.ts
     pruebas-extremo-a-extremo/
-      pantalla-inicial.spec.ts
+      administracion.spec.ts
     src/
       Aplicacion.prueba.tsx
       Aplicacion.tsx
       configuracion-pruebas.ts
       estilos.css
+      tema.css
       punto-entrada.tsx
       componentes/
+        controles.tsx
+        Navegacion.tsx
         ui/
           tarjeta.tsx
       ganchos/
+        operaciones.ts
+      modulos/
+        acceso/
+        usuarios/
+        perfiles/
+        permisos/
+        sucursales/
+        configuraciones/
+      servicios/
+        api.ts
       utilidades/
         utilidades.ts
 package.json
@@ -126,11 +139,11 @@ tsconfig.base.json
 - `aplicacion/servidor/src/modulos/usuarios/` y `modulos/perfiles/` gestionan cuentas, perfiles personalizados y reglas explícitas de permisos. `servicios/administrador-operativo.ts` protege el acceso del último administrador en flujos de cuentas y de sedes. [Usuarios y perfiles](usuarios.md).
 - `aplicacion/servidor/src/modulos/sucursales/` y `modulos/configuraciones/` gestionan sedes y asignaciones, el cambio de sucursal de una sesión y la configuración por ámbito. [Sucursales](sucursales.md) y [configuración](configuracion.md).
 - `aplicacion/interfaz/src/punto-entrada.tsx`: montaje React y carga de estilos.
-- `aplicacion/interfaz/src/Aplicacion.tsx`: pantalla inicial mínima de verificación.
+- `aplicacion/interfaz/src/Aplicacion.tsx` monta la interfaz de administración y mantiene el contexto de sesión. [Interfaz administrativa](interfaz.md).
 - `aplicacion/interfaz/src/componentes/ui/tarjeta.tsx`: componente base estilo shadcn/ui.
 - `aplicacion/interfaz/src/utilidades/utilidades.ts`: utilitario `combinarClases` (`clsx` + `tailwind-merge`).
-- `aplicacion/interfaz/src/Aplicacion.prueba.tsx`: prueba de renderizado de la pantalla inicial.
-- `aplicacion/interfaz/pruebas-extremo-a-extremo/pantalla-inicial.spec.ts`: comprueba en Chromium la respuesta HTTP 200 y el contenido visible de la pantalla inicial.
+- `aplicacion/interfaz/src/Aplicacion.prueba.tsx` verifica acceso inicial, controles de lista y el tratamiento de errores HTTP.
+- `aplicacion/interfaz/pruebas-extremo-a-extremo/administracion.spec.ts` ejecuta los recorridos de administración en Chromium contra Fastify y MariaDB temporal. [Pruebas y capturas](interfaz.md#pruebas-y-capturas).
 
 ## Configuración local (sin secretos)
 
@@ -164,5 +177,5 @@ El 17/12/2026 se verificó la API de administración en MariaDB 10.4.32 local ai
 
 ## Límites
 
-- La API cubre la administración de accesos, sedes y configuración. Las pantallas de administración y los módulos de inventario, ventas y cajas quedan pendientes.
+- La API y la interfaz cubren la administración de accesos, sedes y configuración. Los módulos de inventario, ventas y cajas quedan pendientes.
 - El esquema de la API de administración requiere la migración 005. [Esquema y actualización incremental](base_datos.md#actualización-incremental).

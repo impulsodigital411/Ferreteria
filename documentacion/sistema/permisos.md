@@ -21,6 +21,21 @@ Para consultas sensibles o escrituras usar `servidor.permisos.ejecutar(solicitud
 
 Las escrituras administrativas bloquean primero la fila del perfil de sistema. Los cambios de cuenta, sede o asignación que puedan retirar el último acceso administrativo comprueban la existencia de un administrador operativo antes de confirmar la transacción. [Integridad de usuarios](usuarios.md#integridad-errores-y-pruebas).
 
+## Capacidades para navegación
+
+`GET /api/v1/acceso/contexto` aplica el mismo evaluador a la sesión vigente para construir `capacidades`. Cada bandera describe una operación disponible y las rutas de negocio vuelven a validar el permiso al recibir la petición.
+
+| Bandera | Clave y ámbito |
+|---|---|
+| `usuarios` | `usuarios.administrar` |
+| `perfiles` | `perfiles.administrar` |
+| `permisos` | `permisos.administrar` |
+| `sucursales` | `sucursales.administrar` sin destino, para administración global |
+| `sucursalActiva` | `sucursales.administrar` con la sede activa como destino |
+| `asignaciones` | `sucursales.reasignar` |
+| `configuracionGeneral` | `configuraciones.editar_general` |
+| `configuracionSucursal` | `configuraciones.editar` con la sede activa como destino |
+
 ## Matriz inicial aprobada
 
 La [migración 004](../../database/migraciones/004_cargar_perfiles_y_permisos.sql) incorpora cuatro perfiles, 16 claves de catálogo y 15 concesiones de perfil. La [migración 005](../../database/migraciones/005_habilitar_administracion.sql) añade tres claves reservadas y conserva las concesiones iniciales. «Sin concesión» indica que la plantilla parte de la denegación por defecto. Un Administrador puede configurar esos permisos individualmente, salvo las acciones reservadas al sistema.

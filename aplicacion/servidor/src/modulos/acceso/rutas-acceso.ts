@@ -59,7 +59,12 @@ export function registrarRutasAcceso(servidor: FastifyInstance, sesiones: Servic
     intentosPorIp.set(solicitud.ip, (intentos ?? 0) + 1);
     ingresosEnCurso++;
     try {
-      const { token, sesion } = await sesiones.iniciar(credenciales, leerTokenSesion(solicitud));
+      const resultado = await sesiones.iniciar(credenciales, leerTokenSesion(solicitud));
+      if (resultado.requiereSucursal) {
+        return respuesta.code(409).send({ ok: false, codigo: 'conflicto', error: 'Seleccioná una sucursal para ingresar.',
+          idSolicitud: solicitud.id, sucursales: resultado.sucursales });
+      }
+      const { token, sesion } = resultado;
       escribirCookie(respuesta, token, configuracion.acceso.duracionMaximaMinutos * 60,
         configuracion.acceso.cookieSegura || solicitud.protocol === 'https');
       return { ok: true, ...sesion };
@@ -85,5 +90,15 @@ export function registrarRutasAcceso(servidor: FastifyInstance, sesiones: Servic
     }
 
     return { ok: true, ...sesion };
+  });
+
+  servidor.get('/contexto', { exposeHeadRoute: false }, async (solicitud, respuesta) => {
+    const token = leerTokenSesion(solicitud);
+    const contexto = token ? await sesiones.contextoAdministrativo(token) : null;
+    if (!contexto) {
+      escribirCookie(respuesta, '', 0, configuracion.acceso.cookieSegura || solicitud.protocol === 'https');
+      throw new ErrorHttp(401);
+    }
+    return { ok: true, ...contexto };
   });
 }

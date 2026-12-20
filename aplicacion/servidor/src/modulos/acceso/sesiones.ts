@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { ConfiguracionAcceso } from '../../configuracion/configuracion.js';
 import type { ConexionBaseDatos, Consultar } from '../../infraestructura/conexion.js';
 import { ErrorHttp } from '../../infraestructura/errores-http.js';
+import { consultarCapacidades } from '../permisos/capacidades.js';
 import { verificarContrasena } from './contrasenas.js';
 
 export type Credenciales = {
@@ -72,14 +73,14 @@ export function crearServicioSesiones(conexion: ConexionBaseDatos, configuracion
     if (!contrasenaValida || usuario?.usuario_activo !== 1 || usuario.perfil_activo !== 1) throw new ErrorHttp(401);
 
     const sucursalId = credenciales.sucursalId ?? null;
-    const sucursales = await conexion.consultar<{ id: string }[]>(`
-      SELECT CAST(b.id AS CHAR) AS id
+    const sucursales = await conexion.consultar<{ id: string; codigo: string; nombre: string }[]>(`
+      SELECT CAST(b.id AS CHAR) AS id, b.codigo, b.nombre
       FROM usuario_sucursales AS a INNER JOIN sucursales AS b ON b.id = a.sucursal_id AND b.activa = 1
       WHERE a.usuario_id = ? AND a.revocada_en IS NULL AND a.asignada_en <= UTC_TIMESTAMP(6)
         AND (? IS NULL OR a.sucursal_id = CAST(? AS UNSIGNED))
-      ORDER BY b.id LIMIT 2`, [usuario.id, sucursalId, sucursalId]);
+      ORDER BY b.nombre, b.id`, [usuario.id, sucursalId, sucursalId]);
     if (sucursales.length === 0) throw new ErrorHttp(403);
-    if (sucursales.length > 1) throw new ErrorHttp(409);
+    if (sucursales.length > 1) return { requiereSucursal: true, sucursales } as const;
 
     const token = randomBytes(32).toString('base64url');
     const huella = huellaToken(token);
@@ -103,7 +104,7 @@ export function crearServicioSesiones(conexion: ConexionBaseDatos, configuracion
       return contextoPublico(fila);
     });
 
-    return { token, sesion };
+    return { requiereSucursal: false, token, sesion } as const;
   }
 
   async function obtenerEnTransaccion(consultar: Consultar, token: string) {
@@ -145,6 +146,10 @@ export function crearServicioSesiones(conexion: ConexionBaseDatos, configuracion
   return {
     iniciar,
     obtener: (token: string) => conexion.enTransaccion((consultar) => obtenerEnTransaccion(consultar, token)),
+    contextoAdministrativo: (token: string) => conexion.enTransaccion(async consultar => {
+      const sesion = await obtenerEnTransaccion(consultar, token);
+      return sesion ? { ...sesion, capacidades: await consultarCapacidades(consultar, sesion) } : null;
+    }),
     obtenerEnTransaccion,
     cambiarSucursal,
     cerrar: (token: string) => revocar(conexion.consultar, token),

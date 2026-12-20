@@ -45,7 +45,7 @@ export async function iniciarAdministracionDePruebas(binarios: string) {
   }
 
   return {
-    db, pedir, ingresar,
+    db, pedir, ingresar, api,
     cerrar: async () => { try { await api.close(); } finally { await base.cerrar(); } },
   };
 }

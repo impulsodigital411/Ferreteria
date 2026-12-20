@@ -27,11 +27,12 @@ El servidor genera un UUID por solicitud y lo devuelve en `X-Request-ID`. Los er
 
 | Ruta | Respuesta principal |
 |---|---|
-| `POST /api/v1/acceso/login` | HTTP 200 con identidad, sucursal activa y cookie de sesión. |
+| `POST /api/v1/acceso/login` | HTTP 200 con identidad, sucursal activa y cookie. HTTP 409 con sedes elegibles si se debe elegir una después de validar las credenciales. |
 | `POST /api/v1/acceso/logout` | HTTP 204 después de cerrar la sesión presentada. |
 | `GET /api/v1/acceso/sesion` | HTTP 200 con el contexto autenticado vigente o HTTP 401 si la sesión no es válida. |
+| `GET /api/v1/acceso/contexto` | HTTP 200 con identidad, sede activa y capacidades de administración, o HTTP 401 si la sesión no es válida. |
 
-Las tres rutas requieren la cabecera `X-Proteccion-CSRF`. Las operaciones POST verifican el origen configurado. [Contrato de acceso, cookies y límites](autenticacion.md#contrato-http).
+Las rutas requieren la cabecera `X-Proteccion-CSRF`. Las operaciones POST verifican el origen configurado. [Contrato de acceso, cookies y límites](autenticacion.md#contrato-http).
 
 ## Administración
 
