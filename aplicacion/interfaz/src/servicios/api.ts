@@ -14,6 +14,14 @@ export type Contexto = {
   capacidades: Capacidades;
 };
 
+export type Salud = {
+  ok: boolean;
+  servicio: string;
+  version: string;
+  commit: string;
+  timestamp: string;
+};
+
 const mensajes: Record<number, string> = {
   400: 'Revisá los datos ingresados.',
   401: 'La sesión terminó. Volvé a ingresar.',

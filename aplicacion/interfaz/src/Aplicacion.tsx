@@ -8,7 +8,7 @@ import { Configuraciones } from '@/modulos/configuraciones/Configuraciones';
 import { Perfiles } from '@/modulos/perfiles/Perfiles';
 import { Sucursales } from '@/modulos/sucursales/Sucursales';
 import { Usuarios } from '@/modulos/usuarios/Usuarios';
-import { ErrorApi, mensajeError, solicitar, type Contexto } from '@/servicios/api';
+import { ErrorApi, mensajeError, solicitar, type Contexto, type Salud } from '@/servicios/api';
 
 function escucharRuta(cambiar: () => void) {
   window.addEventListener('hashchange', cambiar);
@@ -19,10 +19,15 @@ const leerRuta = () => window.location.hash.slice(2);
 export function Aplicacion() {
   const ruta = useSyncExternalStore(escucharRuta, leerRuta);
   const [estado, cambiarEstado] = useState<{ contexto?: Contexto; cargando?: boolean; error?: string; mensaje?: string }>({ cargando: true });
+  const [version, cambiarVersion] = useState<Salud | null>(null);
   const [aviso, avisar] = useState('');
   const peticion = useRef<AbortController | undefined>(undefined);
   const saliendo = useRef(false);
   const quitarAviso = useCallback(() => avisar(''), []);
+
+  useEffect(() => {
+    solicitar<Salud>('/salud').then(cambiarVersion).catch(() => {});
+  }, []);
 
   const refrescar = useCallback(async () => {
     if (saliendo.current) return;
@@ -94,7 +99,7 @@ export function Aplicacion() {
   const seleccion: Seccion = seccion?.id ?? autorizadas[1]?.id ?? 'inicio';
   const permitida = autorizadas.some(elemento => elemento.id === seleccion);
   return <Navegacion contexto={contexto} seccion={seleccion} actualizarSesion={refrescar} salir={() => void salir()}
-    error={estado.error} reintentar={() => void refrescar()} avisar={avisar}>
+    error={estado.error} reintentar={() => void refrescar()} avisar={avisar} version={version?.version} commit={version?.commit}>
     <div key={contexto.sucursalActiva.id + ':' + seleccion}>
       {!permitida ? <><CabeceraPagina titulo="Acceso restringido" descripcion="Tu perfil actual no tiene acceso a esta sección." />
         <a className="boton boton-secundario" href="#/inicio">Ir a inicio</a></> : <>

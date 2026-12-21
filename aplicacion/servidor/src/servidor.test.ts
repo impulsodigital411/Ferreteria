@@ -21,7 +21,13 @@ describe('ruta de salud', () => {
     const respuesta = await servidor.inject({ url, headers: { 'x-request-id': 'identificador-externo' } });
 
     expect(respuesta.statusCode).toBe(200);
-    expect(respuesta.json()).toEqual({ ok: true, servicio: 'servidor-ferreteria', timestamp: expect.any(String) });
+    expect(respuesta.json()).toEqual({
+      ok: true,
+      servicio: 'servidor-ferreteria',
+      version: expect.any(String),
+      commit: expect.any(String),
+      timestamp: expect.any(String),
+    });
     expect(respuesta.headers['x-request-id']).toMatch(/^[a-f0-9-]{36}$/);
   });
 

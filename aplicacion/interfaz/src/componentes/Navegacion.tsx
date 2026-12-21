@@ -17,9 +17,10 @@ export const secciones: { id: Seccion; nombre: string; icono: LucideIcon; dispon
     disponible: c => c.capacidades.configuracionGeneral || c.capacidades.configuracionSucursal },
 ];
 
-export function Navegacion({ contexto, seccion, actualizarSesion, salir, error, reintentar, avisar, children }: {
+export function Navegacion({ contexto, seccion, actualizarSesion, salir, error, reintentar, avisar, children, version, commit }: {
   contexto: Contexto; seccion: Seccion; actualizarSesion: () => Promise<void>; salir: () => void;
   error?: string; reintentar: () => void; avisar: (mensaje: string) => void; children: ReactNode;
+  version?: string; commit?: string;
 }) {
   const [plegado, plegar] = useState(false);
   const [menu, abrirMenu] = useState(false);
@@ -42,6 +43,9 @@ export function Navegacion({ contexto, seccion, actualizarSesion, salir, error, 
           {plegado ? <PanelLeftOpen /> : <PanelLeftClose />}
         </Boton>
       </div>
+      {version && <p className="lateral-version" aria-label={`Versión ${version}${commit ? `, commit ${commit}` : ''}`}>
+        <span>{version}</span>{commit && <><span className="lateral-version-separador"> - </span><span>{commit}</span></>}
+      </p>}
       <span className="lateral-grupo">Administración</span>
       {links()}
       <div className="lateral-pie"><button className="enlace-salida" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut /><span>Cerrar sesión</span></button></div>

@@ -1,0 +1,75 @@
+﻿{
+  "version": 2,
+  "entradas": [
+    {
+      "id": "identidad/dev",
+      "alcance": "sistema",
+      "scope": ["whoiam.md", "AGENTS.md"],
+      "keywords": ["whoiam", "quien soy", "mi nombre", "identidad", "dev", "jesus", "carlos", "bruno", "dogo"],
+      "entra_con": ["whoiam.md", "AGENTS.md"]
+    },
+    {
+      "id": "vocabulario/glosario",
+      "alcance": "sistema",
+      "scope": ["knowledge/glosario.md"],
+      "keywords": ["glosario", "vocabulario", "que quiere decir", "significa", "palabra", "asociar palabra", "glosario vivo"],
+      "entra_con": ["knowledge/glosario.md", "knowledge/reglas/27-glosario-vivo.md"]
+    },
+    {
+      "id": "frontend/global",
+      "alcance": "visual",
+      "scope": ["aplicacion/interfaz/src/**"],
+      "keywords": ["front", "frontend", "css", "estilo", "layout", "pantalla", "visual", "ui", "react", "sidebar", "version", "commit"],
+      "entra_con": ["knowledge/frontend/rules.md", "aplicacion/interfaz/src/Aplicacion.tsx", "aplicacion/interfaz/src/componentes/Navegacion.tsx"]
+    },
+    {
+      "id": "frontend/estetica",
+      "alcance": "visual",
+      "scope": ["knowledge/estetica/**", "aplicacion/interfaz/src/tema.css", "aplicacion/interfaz/src/estilos.css"],
+      "keywords": ["estetica", "identidad visual", "paleta", "color", "tipografia", "componente", "boton", "input", "modal", "tabla", "tarjeta", "grafico", "scroll", "token", "diseno", "contraste", "sombra", "radio", "espaciado", "badge"],
+      "entra_con": ["knowledge/estetica/README.md", "knowledge/estetica/identidad-visual/README.md", "knowledge/estetica/componentes/README.md"]
+    },
+    {
+      "id": "frontend/estetica/responsive",
+      "alcance": "visual",
+      "scope": ["knowledge/estetica/responsive-mobile/**", "knowledge/estetica/experiencia-multidispositivo/**", "knowledge/estetica/layout/**"],
+      "keywords": ["responsive", "mobile first", "movil", "celular", "breakpoint", "tablet", "escritorio", "pwa", "instalar app", "apk", "capacitor", "adaptacion", "navegacion movil"],
+      "entra_con": ["knowledge/estetica/responsive-mobile/README.md", "knowledge/estetica/experiencia-multidispositivo/README.md"]
+    },
+    {
+      "id": "modulos/admin",
+      "alcance": "sistema",
+      "scope": ["aplicacion/interfaz/src/modulos/**", "aplicacion/servidor/src/modulos/**"],
+      "keywords": ["acceso", "login", "usuario", "perfil", "permiso", "sucursal", "configuracion", "sesion", "ingreso"],
+      "entra_con": ["documentacion/sistema/interfaz.md", "documentacion/sistema/usuarios.md", "documentacion/sistema/permisos.md", "documentacion/sistema/sucursales.md", "documentacion/sistema/configuracion.md", "documentacion/sistema/autenticacion.md"]
+    },
+    {
+      "id": "infra/base-de-datos",
+      "alcance": "sistema",
+      "scope": ["documentacion/sistema/base_datos.md", "database/**", "infraestructura/**"],
+      "keywords": ["db", "base", "database", "mysql", "mariadb", "tabla", "esquema", "schema", "migracion", "heidisql", "ssh", "tailscale", "3306", "3307", "permisos", "ferreteria_dev", "ferreteria_app"],
+      "entra_con": ["documentacion/sistema/base_datos.md", "documentacion/sistema/infraestructura.md"]
+    },
+    {
+      "id": "infra/despliegue",
+      "alcance": "sistema",
+      "scope": ["documentacion/sistema/infraestructura.md", "servidor-router.php", "api/health.php"],
+      "keywords": ["servicio", "despliegue", "deploy", "arranque", "reboot", "cron", "8082", "health", "healthcheck", "router", "logs", "pid"],
+      "entra_con": ["documentacion/sistema/infraestructura.md"]
+    },
+    {
+      "id": "flujo/actualizacion",
+      "alcance": "sistema",
+      "scope": ["VERSION", "documentacion/sistema/infraestructura.md", "aplicacion/servidor/src/rutas/ruta-salud.ts"],
+      "keywords": ["push", "pushear", "merge", "rama", "branch", "main", "dogo", "actualizar", "version", "commit", "backup", "fetch", "script"],
+      "entra_con": ["documentacion/sistema/infraestructura.md", "VERSION"]
+    },
+    {
+      "id": "reglas/transversales",
+      "alcance": "sistema",
+      "scope": ["knowledge/reglas/**", "AGENTS.md"],
+      "keywords": ["protocolo", "documentacion", "enrutamiento", "reglas", "cierre", "plan", "escalones", "doc primero", "sincronizar modulo", "estado actual", "proximas actualizaciones", "glosario vivo"],
+      "entra_con": ["knowledge/reglas/22-documentacion-primero.md", "knowledge/reglas/23-escalones-de-ejecucion.md", "knowledge/reglas/25-mantener-el-enrutamiento.md", "knowledge/reglas/26-sincronizar-modulos.md", "knowledge/reglas/27-glosario-vivo.md"]
+    }
+  ]
+}

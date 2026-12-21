@@ -27,6 +27,8 @@ export type ConfiguracionServidor = {
   puerto: number;
   host: string;
   origenInterfaz: string;
+  version: string;
+  commit: string;
   baseDatos: ConfiguracionBaseDatos | null;
   acceso: ConfiguracionAcceso;
 };
@@ -92,9 +94,18 @@ function cargarBaseDatos(entorno: NodeJS.ProcessEnv, archivoLocal: string | URL)
   return { host, puerto, usuario, contrasena, limiteConexiones, tiempoConexionMs, tiempoEsperaMs, tiempoConsultaMs, tiempoSocketMs };
 }
 
+function leerVersion(archivo: string | URL): string {
+  try {
+    return readFileSync(archivo, 'utf8').replace(/^\uFEFF/, '').trim();
+  } catch {
+    return '0.0.00';
+  }
+}
+
 export function cargarConfiguracion(
   entorno: NodeJS.ProcessEnv = process.env,
   archivoLocal: string | URL = new URL('../../../../.env.local', import.meta.url),
+  archivoVersion: string | URL = new URL('../../../../VERSION', import.meta.url),
 ): ConfiguracionServidor {
   const puertoTexto = entorno.PUERTO_SERVIDOR ?? '3001';
   const puerto = Number(puertoTexto);
@@ -119,6 +130,8 @@ export function cargarConfiguracion(
     puerto,
     host: entorno.HOST_SERVIDOR ?? '127.0.0.1',
     origenInterfaz,
+    version: (entorno.FERRETERIA_VERSION ?? leerVersion(archivoVersion)).trim() || '0.0.00',
+    commit: (entorno.FERRETERIA_COMMIT ?? '').trim().slice(0, 7),
     baseDatos: cargarBaseDatos(entorno, archivoLocal),
     acceso: { duracionMaximaMinutos, inactividadMinutos, cookieSegura: cookieSegura === 'true' || origen.protocol === 'https:' },
   };

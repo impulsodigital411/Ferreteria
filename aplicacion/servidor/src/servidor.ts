@@ -49,7 +49,7 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   });
 
   registrarErroresHttp(servidor);
-  registrarRutaSalud(servidor, conexion);
+  registrarRutaSalud(servidor, conexion, configuracion);
   await servidor.register(async (modulo) => {
     registrarRutasAcceso(modulo, sesiones, configuracion);
   }, { prefix: '/api/v1/acceso' });
