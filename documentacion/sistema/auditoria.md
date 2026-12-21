@@ -11,7 +11,7 @@
 | Acción, entidad y referencia | Clave del catálogo o `sesiones.cambiar_sucursal`, entidad admitida y su ID decimal. |
 | ID de solicitud | UUID generado por Fastify y conservado en `detalle`. |
 | Cambio de permiso | Clave del permiso y efectos anterior y posterior. `null` representa la ausencia de una regla explícita. |
-| Alta, edición y desactivación | Tipo de operación. Las ediciones de cuentas, perfiles y sedes guardan solo los nombres de los campos modificados. |
+| Alta, edición y desactivación | Tipo de operación. Las ediciones de cuentas, perfiles, sedes y proveedores guardan solo los nombres de los campos modificados, incluidos identificador comercial y contacto cuando cambian. |
 | Asignación y revocación de sede | Operación, usuario afectado y sucursal. |
 | Cambio de sucursal activa | Sucursal anterior y destino del cambio. |
 | Configuración | Clave admitida, versión y valores booleanos anterior y nuevo. El valor anterior puede ser `null` si faltaba un valor explícito. |

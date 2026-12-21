@@ -12,7 +12,7 @@ export async function iniciarAdministracionDePruebas(binarios: string) {
   let servidor: FastifyInstance | undefined;
   const db = base.administrador;
   try {
-    for (const tabla of ['usuarios', 'perfiles', 'sucursales', 'usuario_sucursales', 'configuraciones']) {
+    for (const tabla of ['usuarios', 'perfiles', 'sucursales', 'usuario_sucursales', 'configuraciones', 'proveedores']) {
       await db.query(`GRANT INSERT, UPDATE ON ferreteria_mya.${tabla} TO ${cuentaPruebas}`);
     }
     for (const tabla of ['perfil_permisos', 'usuario_permisos']) {

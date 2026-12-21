@@ -4,7 +4,7 @@ Casos previstos del maestro 0.4. Usar un entorno aislado, datos de prueba y cuen
 
 Registrar por ejecución responsable, fecha, versión o commit, caso, resultado esperado, resultado observado y evidencia sin secretos. Las [pruebas de integridad SQL ejecutadas](base_datos.md#pruebas-ejecutadas) cubren la estructura inicial y la actualización sobre historial simulado. El 15/12/2026 se completó `MIG-01` sobre el historial real y se comprobó la restauración SQL de `RES-01` en una instancia aislada. Quedan pendientes los casos de los módulos por implementar y la recuperación integral en otro servidor. [Evidencia de instalación](base_datos.md#instalación-en-dogoantix).
 
-El 21/12/2026 se completó la validación de integración pendiente contra `ferreteria_mya` en `dogoantix` a través del túnel habitual, con versión `0.0.03` y commit `d252622`. Se reutilizaron las pruebas aisladas ya acreditadas y solo se verificaron contra la base compartida la salud de la API, el ingreso de preparación, el cambio de sucursal y el cierre de sesión. El cambio de sede conservó la sesión, el inicio y el límite absoluto, registró la nueva sede y el evento de auditoría con la sede anterior; el cierre revocó la sesión, limpió la cookie y dejó el contexto en HTTP 401. No se aplicaron migraciones: la base compartida conserva `004` y `005`, mientras `006` sigue pendiente de autorización. [Evidencia de integración](base_datos.md#integración-con-la-base-compartida).
+El 21/12/2026 se completó la validación de integración pendiente contra `ferreteria_mya` en `dogoantix` a través del túnel habitual, con versión `0.0.03` y commit `d252622`, sobre el estado previo a la aplicación de `006`. Se reutilizaron las pruebas aisladas ya acreditadas y solo se verificaron contra la base compartida la salud de la API, el ingreso de preparación, el cambio de sucursal y el cierre de sesión. El cambio de sede conservó la sesión, el inicio y el límite absoluto, registró la nueva sede y el evento de auditoría con la sede anterior; el cierre revocó la sesión, limpió la cookie y dejó el contexto en HTTP 401. Ese mismo día se aplicó y verificó `006_crear_inventario.sql` en la base compartida: 31 tablas InnoDB, 13 disparadores, 27 permisos, 15 concesiones y tres unidades. [Evidencia de integración](base_datos.md#integración-con-la-base-compartida) y [estado del esquema](base_datos.md#instalación-en-dogoantix).
 
 ## Base segura
 
@@ -28,6 +28,8 @@ El motor de permisos verificó `ACC-02`, `ACC-03`, el rechazo de escalamiento de
 ## Catálogo e inventario
 
 La validación de `006` en MariaDB 10.4.32 aislada cubrió instalación limpia y actualización, deduplicación concurrente de código, conversiones, integridad por sede, conciliación inicial, costeo, movimientos, precios y metadatos de adjuntos a nivel SQL. Los recorridos de API, el lector y la cámara se comprobarán cuando estén implementados sus módulos. [Pruebas de inventario](base_datos.md#instalación-y-actualización-de-inventario).
+
+La API de proveedores y su historial de ingresos se probó en MariaDB 10.4.32 aislada con tres casos: CRUD y filtros, reversión ante fallo de auditoría e historial por proveedor, sucursal y fechas con control de `compras.consultar` y `costos.consultar`. El 21/12/2026 la suite completa del servidor aprobó 78 pruebas. [Evidencia de proveedores](proveedores.md#errores-y-pruebas).
 
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |

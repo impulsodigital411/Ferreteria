@@ -255,7 +255,7 @@ ORDER BY p.codigo, c.modulo, c.accion;
 
 En una actualización manual autorizada de `006`, registrar `INSERT INTO _migraciones (nombre) VALUES ('006_crear_inventario.sql');` después de verificar el resultado y comprobar que el ejecutor aún no registró el archivo.
 
-Una instalación limpia registra los incrementos que incorpora la fotografía. La última verificación documentada de la base compartida figura a continuación. La validación de `006` se realizó exclusivamente en MariaDB aislada.
+Una instalación limpia registra los incrementos que incorpora la fotografía. La última verificación documentada de la base compartida figura a continuación.
 
 ### Instalación en dogoantix
 
@@ -268,13 +268,15 @@ El 15/12/2026 se aplicó `003_crear_base_operativa.sql` de `2c17fc5` a `ferreter
 | Historial | Se conservó el ID `2`, `002_crear_base_erp_ferreteria.sql`, con fecha `2026-12-03 15:08:30`. Se registró el ID `3`, `003_crear_base_operativa.sql`, con fecha `2026-12-15 15:05:27`, tras verificar la estructura. |
 | Conexión de la aplicación | `/api/health.php` devolvió HTTP 200 y confirmó `ferreteria_mya`. |
 
-El 17/12/2026 se aplicaron `004_cargar_perfiles_y_permisos.sql` y `005_habilitar_administracion.sql` sobre `ferreteria_mya` en MariaDB 10.4.32. El historial quedó con `002` (`2026-12-03 15:08:30`), `003` (`2026-12-15 15:05:27`), `004` (`2026-12-17 17:33:59`) y `005` (`2026-12-17 17:34:25`). El 21/12/2026 se verificó el estado instalado a través del túnel habitual con la cuenta de desarrollo: 11 tablas InnoDB, 11 claves foráneas, 25 restricciones `CHECK`, cuatro perfiles, 19 permisos, 15 concesiones de perfil y la columna opcional `sesiones.sucursal_activa_desde`. `006` no se aplicó en la base compartida; su validación continúa limitada a la instancia aislada registrada arriba.
+El 17/12/2026 se aplicaron `004_cargar_perfiles_y_permisos.sql` y `005_habilitar_administracion.sql` sobre `ferreteria_mya` en MariaDB 10.4.32. El historial quedó con `002` (`2026-12-03 15:08:30`), `003` (`2026-12-15 15:05:27`), `004` (`2026-12-17 17:33:59`) y `005` (`2026-12-17 17:34:25`); conservó además la columna opcional `sesiones.sucursal_activa_desde`.
+
+El 21/12/2026 se aplicó y verificó `006_crear_inventario.sql` en `ferreteria_mya` sobre `dogoantix`. La verificación registró 31 tablas InnoDB, 13 disparadores, 27 permisos, 15 concesiones de perfil y las tres unidades base (`u`, `kg`, `m`). El historial de migraciones conserva los incrementos anteriores e incorpora `006_crear_inventario.sql`.
 
 ## Pruebas ejecutadas
 
 ### Integración con la base compartida
 
-El 21/12/2026 se reutilizó el túnel SSH existente en `127.0.0.1:3307`, la instancia local de Fastify y `ferreteria_mya` en `dogoantix` (versión `0.0.03`, commit `d252622`). No se aplicaron migraciones ni se modificó la aplicación. Se usó una cuenta administrativa temporal de prueba creada con anterioridad en la base compartida y una sede asignada para cada extremo del cambio.
+El 21/12/2026 se reutilizó el túnel SSH existente en `127.0.0.1:3307`, la instancia local de Fastify y `ferreteria_mya` en `dogoantix` (versión `0.0.03`, commit `d252622`) sobre el estado previo a la aplicación de `006`. No se modificó la aplicación. Se usó una cuenta administrativa temporal de prueba creada con anterioridad en la base compartida y una sede asignada para cada extremo del cambio.
 
 | Caso | Resultado observado |
 |---|---|

@@ -41,6 +41,12 @@ async function permitirStockExterno(consultar: Consultar, sesion: ContextoSesion
   return (await leerConfiguracionStock(consultar, sesion.sucursalActiva.id, true)).valorEfectivo;
 }
 
+export async function tienePermiso(consultar: Consultar, sesion: ContextoSesion, permiso: ClavePermiso): Promise<boolean> {
+  if (!esClavePermiso(permiso)) return false;
+  if (sesion.perfil.codigo === PERFIL_ADMINISTRADOR) return true;
+  return await obtenerEfecto(consultar, sesion, permiso) === 'conceder';
+}
+
 export async function autorizarPermiso(
   consultar: Consultar, sesion: ContextoSesion, solicitud: SolicitudPermiso,
 ): Promise<string | null> {

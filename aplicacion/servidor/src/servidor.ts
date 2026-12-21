@@ -13,6 +13,7 @@ import { registrarRutasPerfiles } from './modulos/perfiles/rutas-perfiles.js';
 import { registrarRutasUsuarios } from './modulos/usuarios/rutas-usuarios.js';
 import { registrarRutasSucursales } from './modulos/sucursales/rutas-sucursales.js';
 import { registrarRutasConfiguraciones } from './modulos/configuraciones/rutas-configuraciones.js';
+import { registrarRutasProveedores } from './modulos/proveedores/rutas-proveedores.js';
 
 export async function construirServidor(configuracion = cargarConfiguracion()) {
   const servidor = Fastify({
@@ -57,6 +58,7 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   await servidor.register(async modulo => registrarRutasPerfiles(modulo), { prefix: '/api/v1/perfiles' });
   await servidor.register(async modulo => registrarRutasSucursales(modulo, sesiones), { prefix: '/api/v1/sucursales' });
   await servidor.register(async modulo => registrarRutasConfiguraciones(modulo), { prefix: '/api/v1/configuraciones' });
+  await servidor.register(async modulo => registrarRutasProveedores(modulo), { prefix: '/api/v1/proveedores' });
 
   return { servidor, configuracion };
 }

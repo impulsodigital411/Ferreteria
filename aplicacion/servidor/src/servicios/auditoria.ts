@@ -3,9 +3,10 @@ import { esIdPersistente } from '../infraestructura/identificadores.js';
 import { esClavePermiso, esEfectoPermiso, type ClavePermiso, type EfectoPermiso } from '../modulos/permisos/catalogo.js';
 import { CLAVE_STOCK_EXTERNO } from '../modulos/configuraciones/valores.js';
 
-const entidades = ['perfil', 'usuario', 'sucursal', 'configuracion', 'movimiento_inventario', 'venta', 'caja'] as const;
+const entidades = ['perfil', 'usuario', 'sucursal', 'configuracion', 'proveedor', 'movimiento_inventario', 'venta', 'caja'] as const;
 const operaciones = ['alta', 'edicion', 'desactivacion', 'asignacion', 'revocacion', 'cambio_sucursal', 'configuracion'] as const;
-const camposAuditables = ['nombre', 'nombreUsuario', 'perfilId', 'activo', 'activa', 'credencial', 'codigo', 'descripcion'] as const;
+const camposAuditables = ['nombre', 'nombreUsuario', 'perfilId', 'activo', 'activa', 'credencial', 'codigo', 'descripcion',
+  'identificadorComercial', 'contacto'] as const;
 
 export type CampoAuditable = typeof camposAuditables[number];
 

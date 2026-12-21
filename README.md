@@ -28,6 +28,7 @@ El MVP `0.0.1` incluye comprobantes internos de venta y tiene presentación prev
 - [Usuarios y perfiles](documentacion/sistema/usuarios.md)
 - [Sucursales y asignaciones](documentacion/sistema/sucursales.md)
 - [Configuración del negocio](documentacion/sistema/configuracion.md)
+- [Proveedores e historial de ingresos](documentacion/sistema/proveedores.md)
 - [Interfaz administrativa](documentacion/sistema/interfaz.md)
 - [Estructura técnica](documentacion/sistema/estructura.md)
 - [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
