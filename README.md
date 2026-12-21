@@ -1,6 +1,6 @@
 ﻿# MyA – La Ferretera | Impulso
 
-La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparación de la base segura. El MVP `0.0.1` tiene presentación prevista para el **02/01/2027** e incluye comprobantes internos de venta. Su alcance está en [acuerdos aprobados](documentacion/analisis/acuerdos_alcance.md).
+El MVP `0.0.1` incluye comprobantes internos de venta y tiene presentación prevista para el **02/01/2027**. [Acuerdos de alcance](documentacion/analisis/acuerdos_alcance.md).
 
 ## Índice documental
 
@@ -35,7 +35,7 @@ La fase 0 está aprobada y cerrada en Trello. La fase 1 comienza con la preparac
 
 ## Trabajo de desarrollo
 
-Consultar las [reglas para agentes](AGENTS.md) y el [plan de entregas](documentacion/analisis/plan_entregas.md#preparación-de-la-base-segura). Registrar cada funcionalidad implementada en la documentación del sistema, según el formato de la guía. La revisión documental 0.4, la versión del MVP y el archivo `VERSION` corresponden a controles distintos.
+Las reglas de trabajo y el plan de entregas guían el desarrollo. Registrar cada funcionalidad implementada en la documentación del sistema. [Reglas para agentes](AGENTS.md) · [Plan de entregas](documentacion/analisis/plan_entregas.md).
 
 ## Base técnica local (Node.js + Fastify + React)
 

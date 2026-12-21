@@ -1,37 +1,25 @@
 # Instrucciones para agentes — MyA – La Ferretera
 
-## Entrada de trabajo
+## Alcance y verificación
 
-- Fase 0 aprobada y cerrada en Trello. Fase 1 activa. Leer la sección técnica de la tarjeta, [README.md](README.md) y los documentos pertinentes. Confirmar rama, estado de Git, relación con `origin/main`, rutas y dependencias. Trabajar en una rama por cambio cuando se autorice.
-- Aplicar los [acuerdos aprobados](documentacion/analisis/acuerdos_alcance.md). Si falta una decisión funcional, técnica o de seguridad, detener la parte dependiente y registrar el bloqueo. No convertir propuestas en reglas definitivas.
-- El MVP incluye comprobantes internos de venta. Todo trabajo de ARCA y facturación electrónica, incluida preparación, configuración, integración, homologación y pruebas, queda fuera del MVP.
+- Leer solo los archivos relacionados con la tarea. Consultar Git y Trello cuando ayuden a comprobar el estado, el alcance o la aceptación. Comprobar servidor y base de datos solo si la tarea lo requiere y está autorizado. Evitar repetir verificaciones.
+- Aplicar los [acuerdos aprobados](documentacion/analisis/acuerdos_alcance.md). Ante una decisión pendiente, detener la parte que depende de ella y registrar el bloqueo. El MVP incluye comprobantes internos y excluye ARCA y facturación electrónica.
+- Ejecutar pruebas proporcionales a los cambios con datos aislados cuando corresponda. Revisar el diff y los enlaces afectados. Informar cambios, pruebas ejecutadas y bloqueos.
 
-## Nombres y código
+## Arquitectura y seguridad
 
-- Usar nombres propios, descriptivos y en español. Excluir nombres, números e IDs de tareas o fases de archivos, carpetas, clases, funciones y mensajes de commit. La numeración de tareas pertenece al tablero. Respetar los nombres técnicos obligatorios, como `package.json`, `tsconfig.json` y `AGENTS.md`.
-- Separar por funcionalidad y responsabilidad dentro del [monolito modular](documentacion/sistema/arquitectura.md) acordado. Validar versiones y compatibilidad antes de instalar o desplegar.
-- Conservar `index.php`, `servidor-router.php`, `api/health.php`, `infraestructura/conexion_base.php`, `VERSION`, `database/schema.sql` y `database/migraciones/` hasta una transición autorizada. Los IDs de migraciones siguen su historial. Las migraciones aplicadas son inmutables.
+- Separar funcionalidades y responsabilidades dentro del [monolito modular](documentacion/sistema/arquitectura.md). Usar nombres descriptivos en español sin nombres, números ni IDs de tareas o fases en código, archivos o commits. Respetar los nombres técnicos obligatorios.
+- Validar permisos y sucursal en el servidor. Usar transacciones e idempotencia en operaciones concurrentes. Conservar históricos de ventas, cobros y movimientos mediante reversiones trazables.
+- Mantener secretos fuera de Git y Trello, aplicar privilegios mínimos y proteger los datos internos del acceso público. La aplicación usa su cuenta habitual.
 
-## Integridad y seguridad
+## Infraestructura y migraciones
 
-- Validar permisos y sucursal del lado servidor. Proteger operaciones concurrentes mediante transacciones e idempotencia. Conservar históricos de ventas, cobros y movimientos y corregirlos con reversiones trazables. Usar datos de prueba en un entorno aislado.
-- Mantener secretos fuera de Git y Trello, aplicar permisos mínimos y evitar el acceso HTTP a datos internos. `sudo` y las cuentas administrativas se reservan para operaciones explícitamente autorizadas. La aplicación usa su cuenta habitual.
-- Obtener autorización antes de instalar dependencias, modificar conexiones o infraestructura, aplicar migraciones compartidas o desplegar.
+- Para acceder a `dogoantix`, usar `dogo` con la clave SSH dedicada fuera del repositorio y verificar la huella del servidor. Introducir credenciales solo en la terminal interactiva. Reservar `sudo` y `root` de MariaDB por socket para intervenciones autorizadas. [Procedimiento de acceso](documentacion/sistema/infraestructura.md#mariadb-y-acceso-de-desarrolladores).
+- Conservar el puente PHP, `VERSION` y las migraciones aplicadas. Mantener `database/schema.sql` alineado con el historial. Validar compatibilidad y obtener autorización antes de instalar dependencias, cambiar conexiones o infraestructura, migrar una base compartida o desplegar.
+- Antes de una migración compartida, confirmar destino, tablas y `_migraciones`. Hacer un respaldo privado fuera de Git, verificar su restauración y ensayar el incremento en una copia aislada. Ejecutar solo el incremento autorizado con un ejecutor y sin `--force`. Si falla, revisar qué quedó aplicado antes de reintentar. Tras validar estructura e historial, registrar el nombre exacto una sola vez y comprobar la conexión habitual.
 
-## Acceso al servidor y migraciones
+## Documentación y colaboración
 
-- Conectarse a `dogoantix` como `dogo` con la clave SSH dedicada existente, guardada fuera del repositorio. Verificar la identidad del servidor con la huella conocida. Introducir la frase de paso y la contraseña de `sudo` únicamente en la terminal interactiva cuando se soliciten.
-- Reservar `sudo` y el usuario `root` de MariaDB por socket para intervenciones autorizadas. Mantener la cuenta habitual de la aplicación y conservar las credenciales y permisos existentes. El procedimiento está en [infraestructura](documentacion/sistema/infraestructura.md#mariadb-y-acceso-de-desarrolladores).
-- Antes de aplicar una migración compartida, confirmar el destino, el inventario y `_migraciones`. Generar un respaldo privado fuera de Git y comprobar su restauración en un entorno aislado. Ensayar el incremento sobre la copia y detener la intervención ante un fallo o una discrepancia.
-- Ejecutar únicamente el SQL incremental autorizado, con un solo ejecutor y sin `--force`. Verificar la estructura y el historial, registrar el nombre exacto una sola vez tras validar el DDL y comprobar la conexión habitual. Ante un fallo de DDL, identificar qué quedó aplicado antes de reintentar o recuperar. Conservar las migraciones y los registros históricos.
-
-## Documentación
-
-- Organizar análisis, alcance, requerimientos e historias en `documentacion/analisis/`. Mantener arquitectura, datos, infraestructura, pruebas y documentación de funcionalidades en `documentacion/sistema/`. El [índice](README.md#índice-documental) está en el README.
-- Documentar cada funcionalidad implementada en su documento vigente. Registrar ubicación, responsabilidades, funcionamiento, dependencias, configuración sin secretos y pruebas reales con resultado y referencia de evidencia.
-- Reemplazar el texto obsoleto en el documento dueño. Evitar copias, archivos vacíos y documentos por tarjeta. Mantener IDs y distinguir acuerdos, propuestas y pendientes. Actualizar enlaces e índice al mover o incorporar documentos. Git conserva el historial.
-
-## Cierre
-
-- Revisar diff, rutas, enlaces, nombres y criterios de la tarjeta. Informar archivos, resultado, pruebas ejecutadas y bloqueos. Marcar las pruebas no ejecutadas como previstas.
-- Conservar cambios ajenos. Commit, merge, push, despliegue y cambios remotos requieren autorización. El desarrollador revisa antes de mover una tarjeta a Terminadas.
+- Mantener análisis en `documentacion/analisis/` y documentación técnica en `documentacion/sistema/`. Actualizar el documento vigente y el [índice](README.md#índice-documental) cuando corresponda. Evitar duplicados y distinguir acuerdos de propuestas y pendientes.
+- Documentar cada funcionalidad implementada con ubicación, responsabilidades, funcionamiento, dependencias, configuración sin secretos y evidencia de las pruebas.
+- Conservar los cambios ajenos. Crear ramas, hacer commits, merge, push o cambios remotos solo con autorización. El desarrollador revisa antes de cerrar una tarjeta.
