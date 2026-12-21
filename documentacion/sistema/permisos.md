@@ -62,7 +62,7 @@ La [migración 004](../../database/migraciones/004_cargar_perfiles_y_permisos.sq
 | `auditoria.consultar_avanzada` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
 | `auditoria.consultar_global` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
 
-El cobro se autoriza en la sucursal activa. La consulta de stock externo del Vendedor exige una asignación vigente y la configuración del negocio habilitada. Los flujos de negocio usarán estas claves cuando se implementen sus rutas.
+El cobro se autoriza en la sucursal activa. La consulta de stock externo del Vendedor exige una asignación vigente y la configuración del negocio habilitada. La API de inventario aplica estas claves: `inventario.consultar` para existencias, lotes y movimientos; `inventario.consultar_otras_sucursales` para otra sede; e `inventario.ajustar` para mínimos, ajustes y conteos iniciales. Las claves de ventas y caja se aplicarán en sus rutas cuando se implementen.
 
 ## Claves de inventario
 

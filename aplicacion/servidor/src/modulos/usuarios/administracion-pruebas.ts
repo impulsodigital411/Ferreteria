@@ -18,12 +18,13 @@ export async function iniciarAdministracionDePruebas(binarios: string) {
     for (const tabla of ['perfil_permisos', 'usuario_permisos']) {
       await db.query(`GRANT INSERT, UPDATE, DELETE ON ferreteria_mya.${tabla} TO ${cuentaPruebas}`);
     }
-    for (const tabla of ['solicitudes_idempotentes', 'existencias']) {
+    for (const tabla of ['solicitudes_idempotentes', 'existencias', 'conteos_iniciales']) {
       await db.query(`GRANT INSERT, UPDATE ON ferreteria_mya.${tabla} TO ${cuentaPruebas}`);
     }
-    for (const tabla of ['compras', 'detalle_compra', 'lotes', 'movimientos_stock']) {
+    for (const tabla of ['compras', 'detalle_compra', 'movimientos_stock']) {
       await db.query(`GRANT INSERT ON ferreteria_mya.${tabla} TO ${cuentaPruebas}`);
     }
+    await db.query(`GRANT INSERT, UPDATE ON ferreteria_mya.lotes TO ${cuentaPruebas}`);
     await db.query(`GRANT INSERT ON ferreteria_mya.eventos_auditoria TO ${cuentaPruebas}`);
     await db.query("INSERT INTO sucursales (id, codigo, nombre) VALUES (1,'CENTRO','Centro'), (2,'NORTE','Norte'), (3,'SUR','Sur')");
     const huella = await crearHashContrasena(contrasenaFicticia);

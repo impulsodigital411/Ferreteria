@@ -23,9 +23,25 @@ export function leerDecimal(valor: unknown, decimales: Decimales, permitirCero: 
   return resultado;
 }
 
+export function leerDecimalConSigno(valor: unknown, decimales: Decimales, permitirCero: boolean) {
+  let contenido: string;
+  if (typeof valor === 'string') contenido = valor.trim();
+  else if (typeof valor === 'number' && Number.isFinite(valor)) contenido = String(valor);
+  else throw new ErrorHttp(400);
+  const negativo = contenido.startsWith('-');
+  const magnitud = negativo ? contenido.slice(1) : contenido;
+  if (!magnitud) throw new ErrorHttp(400);
+  const resultado = leerDecimal(magnitud, decimales, permitirCero);
+  return resultado === 0n || !negativo ? resultado : -resultado;
+}
+
 export function formatearDecimal(valor: bigint, decimales: Decimales) {
   const factor = escala(decimales);
   return `${valor / factor}.${(valor % factor).toString().padStart(decimales, '0')}`;
+}
+
+export function formatearDecimalConSigno(valor: bigint, decimales: Decimales) {
+  return valor < 0n ? `-${formatearDecimal(-valor, decimales)}` : formatearDecimal(valor, decimales);
 }
 
 export function convertirCantidadBase(cantidad: bigint, factor: bigint, escalaUnidad: number) {

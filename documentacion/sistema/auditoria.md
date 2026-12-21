@@ -11,7 +11,7 @@
 | Acción, entidad y referencia | Clave del catálogo, `sesiones.cambiar_sucursal` o `compras.registrar`, entidad admitida y su ID decimal. |
 | ID de solicitud | UUID generado por Fastify y conservado en `detalle`. |
 | Cambio de permiso | Clave del permiso y efectos anterior y posterior. `null` representa la ausencia de una regla explícita. |
-| Alta, edición y desactivación | Tipo de operación. Las ediciones de cuentas, perfiles, sedes y proveedores guardan solo los nombres de los campos modificados, incluidos identificador comercial y contacto cuando cambian. El alta de compras registra `{ operacion: 'alta' }` sin proveedor, referencias, importes ni líneas. |
+| Alta, edición y desactivación | Tipo de operación. Las ediciones de cuentas, perfiles, sedes y proveedores guardan solo los nombres de los campos modificados, incluidos identificador comercial y contacto cuando cambian. El alta de compras, ajustes y conteos registra `{ operacion: 'alta' }` sin proveedor, referencias, importes, motivos ni líneas. Los cambios de stock mínimo guardan variante, sucursal y valores anterior y nuevo. |
 | Asignación y revocación de sede | Operación, usuario afectado y sucursal. |
 | Cambio de sucursal activa | Sucursal anterior y destino del cambio. |
 | Configuración | Clave admitida, versión y valores booleanos anterior y nuevo. El valor anterior puede ser `null` si faltaba un valor explícito. |
@@ -31,3 +31,5 @@ En MariaDB 10.4.32 aislada se comprobó la persistencia del actor, la sucursal, 
 Las suites de administración comprobaron los metadatos de usuarios y cambios de sede, y la reversión de cuentas, asignaciones y versiones de configuración cuando falla la escritura de auditoría. [Pruebas de usuarios](usuarios.md#integridad-errores-y-pruebas) y [pruebas de sucursales](sucursales.md#errores-y-pruebas).
 
 La suite de compras verificó el evento `compras.registrar` de entidad `compra` con el ID de la compra, sin datos libres ni importes, y la reversión completa de la solicitud de idempotencia, la compra, los lotes, los movimientos y las existencias cuando se retira el permiso de inserción de auditoría. [Errores y pruebas de compras](compras.md#errores-y-pruebas).
+
+La suite de inventario verificó `inventario.ajustar` en entidad `existencia` con los valores de mínimo, en entidad `movimiento_inventario` por cada ajuste sin motivo ni saldos en el detalle, y en entidad `conteo_inicial` para alta y conciliación. También comprobó la reversión completa de ajustes y conciliaciones, incluidas compra, lote, movimiento, existencia y solicitud idempotente, cuando falla la escritura de auditoría. [Errores y pruebas de inventario](inventario.md#errores-y-pruebas).

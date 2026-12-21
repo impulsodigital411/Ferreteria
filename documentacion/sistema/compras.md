@@ -1,6 +1,6 @@
 # Compras, recepción y lotes
 
-`aplicacion/servidor/src/modulos/compras/` implementa la recepción de mercadería mediante compras y `aplicacion/servidor/src/modulos/inventario/` expone los lotes resultantes. Usa las tablas de inventario creadas por la migración `006`, el motor de [permisos](permisos.md), la [auditoría transaccional](auditoria.md) y la aritmética exacta de `infraestructura/decimales.ts`. No incluye interfaz, ajustes de stock, conciliación, precios, adjuntos ni ventas.
+`aplicacion/servidor/src/modulos/compras/` implementa la recepción de mercadería mediante compras y `aplicacion/servidor/src/modulos/inventario/` expone los lotes resultantes y el resto de las operaciones de [inventario](inventario.md). Usa las tablas de inventario creadas por la migración `006`, el motor de [permisos](permisos.md), la [auditoría transaccional](auditoria.md) y la aritmética exacta de `infraestructura/decimales.ts`. No incluye interfaz, precios, adjuntos ni ventas.
 
 ## Rutas
 
@@ -86,10 +86,10 @@ Las consultas se limitan a la sucursal activa. Una compra o un lote de otra sede
 
 `compras.registrar` y `compras.consultar` son claves de sucursal activa; el Administrador de sistema las obtiene por su alcance y los demás perfiles requieren concesión expresa. `inventario.consultar` conserva la concesión inicial de Vendedor, Encargado y Depósito. `costos.consultar` sigue reservado a concesiones expresas o del Administrador.
 
-La implementación usa las tablas `productos`, `variantes` y `presentaciones` de la migración `006` y sus claves foráneas, pero no crea ni modifica un módulo de productos. Quedan pendientes de otros incrementos la administración de productos, los ajustes de stock, los precios, la conciliación y la interfaz de compras.
+La implementación usa las tablas `productos`, `variantes` y `presentaciones` de la migración `006` y sus claves foráneas, pero no crea ni modifica un módulo de productos. Los ajustes de stock y los conteos iniciales se documentan en [inventario](inventario.md). Quedan pendientes de otros incrementos la administración de productos, los precios y la interfaz de compras.
 
 ## Errores y pruebas
 
 Además de los errores comunes de la [API](api.md#rutas-de-salud), el módulo devuelve 400 por payload, fechas, campos, precisión, conversión o paginación inválidos; 403 sin permiso o sin sucursal activa; 404 por proveedor, variante, presentación o compra inexistente; 409 por proveedor, variante, presentación o producto inactivo y por huella idempotente distinta; y 500 cuando falla una operación interna, incluida la auditoría, con reversión completa.
 
-En MariaDB 10.4.32 aislada aprobaron cinco pruebas del módulo en `aplicacion/servidor/src/modulos/compras/compras.test.ts`. Cubren permisos, validaciones, conversiones exactas, costos, creación de lotes y movimientos, conciliación de saldos, auditoría, ocultamiento de costos, idempotencia por cuerpo y cabecera, conflictos, concurrencia con la misma clave y con claves distintas, filtros por sucursal, proveedor y fechas, paginación de compras y lotes, aislamiento entre sedes y reversión completa ante fallo de auditoría. El 21/12/2026 `npm run compilar:servidor` compiló sin errores y `npm run pruebas:servidor` aprobó las 83 pruebas del servidor.
+En MariaDB 10.4.32 aislada aprobaron cinco pruebas del módulo en `aplicacion/servidor/src/modulos/compras/compras.test.ts`. Cubren permisos, validaciones, conversiones exactas, costos, creación de lotes y movimientos, conciliación de saldos, auditoría, ocultamiento de costos, idempotencia por cuerpo y cabecera, conflictos, concurrencia con la misma clave y con claves distintas, filtros por sucursal, proveedor y fechas, paginación de compras y lotes, aislamiento entre sedes y reversión completa ante fallo de auditoría. El 21/12/2026 `npm run compilar:servidor` compiló sin errores y `npm run pruebas:servidor` aprobó las 89 pruebas del servidor, incluidas las seis de inventario.

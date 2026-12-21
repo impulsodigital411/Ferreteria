@@ -56,7 +56,7 @@ type FilaResumenCompra = {
   cantidadLineas: bigint;
   importeTotal?: string;
 };
-type LineaSolicitud = {
+export type LineaSolicitud = {
   varianteId: string;
   presentacionId: string;
   cantidad: bigint;
@@ -64,11 +64,13 @@ type LineaSolicitud = {
   referenciaProveedor: string | null;
   ubicacion: string | null;
 };
-type SolicitudCompra = {
+export type DatosIngreso = {
   proveedorId: string;
   referencia: string | null;
   recibidaEn: string;
   detalles: LineaSolicitud[];
+};
+type SolicitudCompra = DatosIngreso & {
   claveIdempotencia: string;
   huella: string;
 };
@@ -210,9 +212,9 @@ function leerCompraId(resultado: string | null) {
   }
 }
 
-async function prepararDetalles(consultar: Consultar, solicitud: SolicitudCompra) {
-  const varianteIds = [...new Set(solicitud.detalles.map(detalle => detalle.varianteId))].sort(compararIdentificadores);
-  const presentacionIds = [...new Set(solicitud.detalles.map(detalle => detalle.presentacionId))].sort(compararIdentificadores);
+async function prepararDetalles(consultar: Consultar, lineas: LineaSolicitud[]) {
+  const varianteIds = [...new Set(lineas.map(detalle => detalle.varianteId))].sort(compararIdentificadores);
+  const presentacionIds = [...new Set(lineas.map(detalle => detalle.presentacionId))].sort(compararIdentificadores);
 
   const variantes = await consultar<FilaVariante[]>(`
     SELECT CAST(id AS CHAR) AS id, CAST(producto_id AS CHAR) AS productoId, CAST(unidad_id AS CHAR) AS unidadId,
@@ -247,7 +249,7 @@ async function prepararDetalles(consultar: Consultar, solicitud: SolicitudCompra
     if (Number(presentacion.activa) !== 1) throw new ErrorHttp(409);
   }
 
-  return solicitud.detalles.map((detalle): DetalleCalculado => {
+  return lineas.map((detalle): DetalleCalculado => {
     const variante = mapaVariantes.get(detalle.varianteId)!;
     const presentacion = mapaPresentaciones.get(detalle.presentacionId)!;
     if (presentacion.varianteId !== detalle.varianteId
@@ -291,14 +293,14 @@ async function actualizarExistencias(consultar: Consultar, sucursalId: string, d
 }
 
 async function registrarCompra(
-  consultar: Consultar, contexto: ContextoAuditoria, solicitud: SolicitudCompra, solicitudId: string,
-  detalles: DetalleCalculado[],
+  consultar: Consultar, contexto: ContextoAuditoria, datos: DatosIngreso, solicitudId: string,
+  detalles: DetalleCalculado[], origen: 'compra' | 'carga_inicial',
 ) {
   const sucursalId = contexto.sucursalId!;
   const { insertId } = await consultar<{ insertId: bigint }>(`
     INSERT INTO compras (sucursal_id, proveedor_id, usuario_id, solicitud_id, origen, referencia, recibida_en)
-    VALUES (CAST(? AS UNSIGNED), CAST(? AS UNSIGNED), CAST(? AS UNSIGNED), CAST(? AS UNSIGNED), 'compra', ?, CAST(? AS DATETIME(6)))`,
-  [sucursalId, solicitud.proveedorId, contexto.usuarioId, solicitudId, solicitud.referencia, solicitud.recibidaEn]);
+    VALUES (CAST(? AS UNSIGNED), CAST(? AS UNSIGNED), CAST(? AS UNSIGNED), CAST(? AS UNSIGNED), ?, ?, CAST(? AS DATETIME(6)))`,
+  [sucursalId, datos.proveedorId, contexto.usuarioId, solicitudId, origen, datos.referencia, datos.recibidaEn]);
   const compraId = String(insertId);
   const detallesInsertados: (DetalleCalculado & { id: string })[] = [];
   for (const detalle of detalles) {
@@ -360,6 +362,18 @@ async function registrarCompra(
   return compraId;
 }
 
+export async function registrarIngreso(
+  consultar: Consultar, contexto: ContextoAuditoria, datos: DatosIngreso, solicitudId: string,
+  origen: 'compra' | 'carga_inicial' = 'compra',
+) {
+  if (contexto.sucursalId === null) throw new ErrorHttp(403);
+  const proveedor = await buscarProveedor(consultar, datos.proveedorId, true);
+  if (Number(proveedor.activo) !== 1) throw new ErrorHttp(409);
+  const detalles = await prepararDetalles(consultar, datos.detalles);
+  await actualizarExistencias(consultar, contexto.sucursalId, detalles);
+  return registrarCompra(consultar, contexto, datos, solicitudId, detalles, origen);
+}
+
 export async function crearCompra(
   consultar: Consultar, contexto: ContextoAuditoria, cuerpo: unknown, cabeceraClave: unknown, incluirCostos: boolean,
 ) {
@@ -387,11 +401,7 @@ export async function crearCompra(
     return consultarCompra(consultar, contexto, compraId, incluirCostos);
   }
 
-  const proveedor = await buscarProveedor(consultar, solicitud.proveedorId, true);
-  if (Number(proveedor.activo) !== 1) throw new ErrorHttp(409);
-  const detalles = await prepararDetalles(consultar, solicitud);
-  await actualizarExistencias(consultar, contexto.sucursalId, detalles);
-  const compraId = await registrarCompra(consultar, contexto, solicitud, solicitudId, detalles);
+  const compraId = await registrarIngreso(consultar, contexto, solicitud, solicitudId, 'compra');
   return consultarCompra(consultar, contexto, compraId, incluirCostos);
 }
 

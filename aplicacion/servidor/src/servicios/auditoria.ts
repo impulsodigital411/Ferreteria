@@ -3,7 +3,8 @@ import { esIdPersistente } from '../infraestructura/identificadores.js';
 import { esClavePermiso, esEfectoPermiso, type ClavePermiso, type EfectoPermiso } from '../modulos/permisos/catalogo.js';
 import { CLAVE_STOCK_EXTERNO } from '../modulos/configuraciones/valores.js';
 
-const entidades = ['perfil', 'usuario', 'sucursal', 'configuracion', 'proveedor', 'compra', 'movimiento_inventario', 'venta', 'caja'] as const;
+const entidades = ['perfil', 'usuario', 'sucursal', 'configuracion', 'proveedor', 'compra', 'existencia',
+  'movimiento_inventario', 'conteo_inicial', 'venta', 'caja'] as const;
 const operaciones = ['alta', 'edicion', 'desactivacion', 'asignacion', 'revocacion', 'cambio_sucursal', 'configuracion'] as const;
 const camposAuditables = ['nombre', 'nombreUsuario', 'perfilId', 'activo', 'activa', 'credencial', 'codigo', 'descripcion',
   'identificadorComercial', 'contacto'] as const;
@@ -26,6 +27,7 @@ type EventoAuditoria = {
     campos?: readonly CampoAuditable[];
     sucursalAnteriorId?: string;
     configuracion?: { clave: typeof CLAVE_STOCK_EXTERNO; version: string; anterior: boolean | null; nuevo: boolean };
+    minimo?: { varianteId: string; sucursalId: string; anterior: string | null; nuevo: string | null };
   };
 };
 
@@ -48,12 +50,17 @@ export async function registrarEventoAuditoria(consultar: Consultar, contexto: C
 
   const datos = evento.cambioDatos;
   const configuracion = datos?.configuracion;
+  const minimo = datos?.minimo;
   if (datos && (cambio || !operaciones.includes(datos.operacion)
     || (datos.campos !== undefined && (!Array.isArray(datos.campos) || datos.campos.some(campo => !camposAuditables.includes(campo))))
     || (datos.sucursalAnteriorId !== undefined && !esIdPersistente(datos.sucursalAnteriorId))
     || (configuracion && (datos.operacion !== 'configuracion' || configuracion.clave !== CLAVE_STOCK_EXTERNO
       || !esIdPersistente(configuracion.version) || (configuracion.anterior !== null && typeof configuracion.anterior !== 'boolean')
-      || typeof configuracion.nuevo !== 'boolean')))) {
+      || typeof configuracion.nuevo !== 'boolean'))
+    || (minimo && (evento.entidad !== 'existencia' || datos.operacion !== 'edicion'
+      || !esIdPersistente(minimo.varianteId) || !esIdPersistente(minimo.sucursalId)
+      || (minimo.anterior !== null && typeof minimo.anterior !== 'string')
+      || (minimo.nuevo !== null && typeof minimo.nuevo !== 'string'))))) {
     throw new Error('Detalle de auditoría inválido');
   }
 
@@ -65,6 +72,9 @@ export async function registrarEventoAuditoria(consultar: Consultar, contexto: C
     }),
     ...(configuracion && {
       configuracion: { clave: configuracion.clave, version: configuracion.version, anterior: configuracion.anterior, nuevo: configuracion.nuevo },
+    }),
+    ...(minimo && {
+      minimo: { varianteId: minimo.varianteId, sucursalId: minimo.sucursalId, anterior: minimo.anterior, nuevo: minimo.nuevo },
     }),
   };
 

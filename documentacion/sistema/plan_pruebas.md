@@ -31,13 +31,15 @@ La validación de `006` en MariaDB 10.4.32 aislada cubrió instalación limpia y
 
 La API de proveedores y su historial de ingresos se probó en MariaDB 10.4.32 aislada con tres casos: CRUD y filtros, reversión ante fallo de auditoría e historial por proveedor, sucursal y fechas con control de `compras.consultar` y `costos.consultar`. [Evidencia de proveedores](proveedores.md#errores-y-pruebas).
 
-La API de compras y lotes se probó en MariaDB 10.4.32 aislada con cinco casos: recepción con conversiones exactas, costos, lotes, movimientos y auditoría; ocultamiento de costos según `costos.consultar`; idempotencia por cuerpo y cabecera, conflictos y concurrencia; filtros por sucursal, proveedor, fechas y paginación; y reversión completa ante fallo de auditoría. La recepción cubre la parte de ingreso de `INV-01`; los ajustes de stock quedan pendientes. El 21/12/2026 la suite completa del servidor aprobó 83 pruebas. [Evidencia de compras](compras.md#errores-y-pruebas).
+La API de compras y lotes se probó en MariaDB 10.4.32 aislada con cinco casos: recepción con conversiones exactas, costos, lotes, movimientos y auditoría; ocultamiento de costos según `costos.consultar`; idempotencia por cuerpo y cabecera, conflictos y concurrencia; filtros por sucursal, proveedor, fechas y paginación; y reversión completa ante fallo de auditoría. La recepción cubre la parte de ingreso de `INV-01`.
+
+La API de inventario se probó en MariaDB 10.4.32 aislada con seis casos: existencias por sucursal, búsqueda, mínimos, auditoría del mínimo y consulta externa condicionada por permiso, asignación y configuración; ajustes por lote con validaciones, saldos, movimientos, auditoría, idempotencia y conflictos; concurrencia e idempotencia con reversión ante fallo de auditoría; conteos pendientes y conciliación con `carga_inicial`, incluida la compra, el lote, el movimiento, el stock y los conflictos de datos documentados; ocultamiento de costos; y reversión completa de la conciliación ante fallo de auditoría. Cubre la parte de ajuste de `INV-01`. El 21/12/2026 la suite completa del servidor aprobó 89 pruebas. [Evidencia de compras](compras.md#errores-y-pruebas) y [evidencia de inventario](inventario.md#errores-y-pruebas).
 
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |
 | CAT-01 | Escanear código conocido y desconocido. Repetir alta | Reutiliza variante. Código ambiguo rechazado. No duplica |
 | CAT-02 | Caja de 12 unidades, fracciones y redondeo | Conversiones exactas según regla aprobada. Unidades coherentes |
-| INV-01 | Ingreso repetido con misma clave. Ajuste autorizado | Una entrada. Saldo y costo por lote concilian. Evento registrado. La recepción de compras está cubierta en API; el ajuste de stock queda pendiente. |
+| INV-01 | Ingreso repetido con misma clave. Ajuste autorizado | Una entrada. Saldo y costo por lote concilian. Evento registrado. La recepción y los ajustes trazables están cubiertos en API. |
 | PRE-01 | Precio general y excepción B. Ajuste masivo confirmado | A conserva precio general, B excepción. Venta anterior no cambia |
 | PROV-01 | Consultar ingresos de proveedor por sede | Historial disponible sin funciones de deuda, RF-COM-01/02, D-10 |
 
