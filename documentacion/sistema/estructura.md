@@ -43,6 +43,7 @@ aplicacion/
         configuracion.test.ts
       infraestructura/
         conexion.ts
+        decimales.ts
         errores-http.ts
         identificadores.ts
         validaciones.ts
@@ -82,6 +83,13 @@ aplicacion/
           rutas-proveedores.ts
           proveedores.ts
           proveedores.test.ts
+        compras/
+          compras.ts
+          rutas-compras.ts
+          compras.test.ts
+        inventario/
+          inventario.ts
+          rutas-inventario.ts
       servicios/
         auditoria.ts
         administrador-operativo.ts
@@ -143,6 +151,7 @@ tsconfig.base.json
 - `aplicacion/servidor/src/modulos/usuarios/` y `modulos/perfiles/` gestionan cuentas, perfiles personalizados y reglas explícitas de permisos. `servicios/administrador-operativo.ts` protege el acceso del último administrador en flujos de cuentas y de sedes. [Usuarios y perfiles](usuarios.md).
 - `aplicacion/servidor/src/modulos/sucursales/` y `modulos/configuraciones/` gestionan sedes y asignaciones, el cambio de sucursal de una sesión y la configuración por ámbito. [Sucursales](sucursales.md) y [configuración](configuracion.md).
 - `aplicacion/servidor/src/modulos/proveedores/` administra la ficha de proveedores y consulta su historial de ingresos por sucursal activa y fechas, con ocultamiento de costos sin `costos.consultar`. [Proveedores e historial](proveedores.md).
+- `aplicacion/servidor/src/modulos/compras/` registra recepciones idempotentes con validación de catálogo, conversiones exactas, lotes, movimientos, existencias, conciliación de saldos y auditoría; `modulos/inventario/` consulta los lotes por sucursal activa. `infraestructura/decimales.ts` centraliza la aritmética decimal exacta. [Compras y lotes](compras.md).
 - `aplicacion/interfaz/src/punto-entrada.tsx`: montaje React y carga de estilos.
 - `aplicacion/interfaz/src/Aplicacion.tsx` monta la interfaz de administración y mantiene el contexto de sesión. [Interfaz administrativa](interfaz.md).
 - `aplicacion/interfaz/src/componentes/ui/tarjeta.tsx`: componente base estilo shadcn/ui.
@@ -175,6 +184,8 @@ En la validación previa de la estructura, `npm run desarrollo` levantó ambos p
 
 El 17/12/2026 se verificó la API de administración en MariaDB 10.4.32 local aislada. Compilaron ambos workspaces. Aprobaron 70 pruebas de servidor y una de interfaz. La prueba adicional de CORS verificó los métodos de escritura desde el origen configurado. `npm audit` informó 0 vulnerabilidades. [Casos y evidencia](plan_pruebas.md#base-segura).
 
+El 21/12/2026 se incorporaron la API de compras y la consulta de lotes. `npm run compilar:servidor` compiló sin errores y `npm run pruebas:servidor` aprobó las 83 pruebas del servidor en MariaDB 10.4.32 aislada, incluidas cinco pruebas de recepción, idempotencia, concurrencia, aislamiento por sede y reversión ante fallo de auditoría. [Evidencia de compras](compras.md#errores-y-pruebas).
+
 ## Compatibilidad y auditoría de Vitest
 
 - El proyecto mantiene `engines.node: ">=20.19.0"`. Vitest 4.1.12 declara Node.js 20, 22 o 24 en adelante y admite Vite 6. `npm ls` confirmó que los dos workspaces comparten Vitest 4.1.12 y Vite 6.4.6. La ejecución se verificó en Node.js 24.12.0 LTS. [Vitest 4.1.12](https://github.com/vitest-dev/vitest/releases/tag/v4.1.12).
@@ -182,5 +193,5 @@ El 17/12/2026 se verificó la API de administración en MariaDB 10.4.32 local ai
 
 ## Límites
 
-- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos. La interfaz cubre la administración y quedan pendientes las pantallas y los módulos de inventario, ventas y cajas.
-- La API de administración requiere la migración 005 y la de proveedores requiere además la 006. [Esquema y actualización incremental](base_datos.md#actualización-incremental).
+- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras y consulta de lotes. La interfaz cubre la administración y quedan pendientes las pantallas y los módulos de productos, ajustes de inventario, ventas y cajas.
+- La API de administración requiere la migración 005 y la de proveedores, compras y lotes requiere además la 006. [Esquema y actualización incremental](base_datos.md#actualización-incremental).

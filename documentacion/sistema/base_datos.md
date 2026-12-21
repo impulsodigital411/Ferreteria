@@ -291,6 +291,8 @@ En MariaDB 10.4.32 aislada, la instalación limpia y la actualización desde `00
 
 Las pruebas SQL comprobaron el alta concurrente de un código, el rechazo de asociaciones ambiguas, fracciones y referencias cruzadas, los conteos fuera del stock operativo, costo unitario e históricos, saldos por sede, reversión tras un fallo, versiones de precios y límites de adjuntos. [Pruebas de inventario](../../aplicacion/servidor/src/infraestructura/inventario.test.ts).
 
+La API de compras y lotes verificó sobre la misma migración la recepción transaccional, la conciliación entre existencias, lotes y movimientos, el bloqueo de existencias concurrentes, la idempotencia y la reversión completa cuando falla la auditoría. El 21/12/2026 la suite completa del servidor aprobó 83 pruebas en MariaDB 10.4.32 aislada. [Evidencia de compras](compras.md#errores-y-pruebas).
+
 ### Instalación y actualización de administración
 
 En MariaDB 10.4.32, la instalación limpia con `schema.sql` y la actualización incremental con `004` y `005` coincidieron en estructura, cuatro perfiles, 19 permisos y 15 concesiones. El ensayo verificó que las sesiones previas conservan sus datos y el registro histórico permanece intacto. Repetir el SQL de `005` conservó el resultado. [Evidencia en migraciones.test.ts](../../aplicacion/servidor/src/infraestructura/migraciones.test.ts).

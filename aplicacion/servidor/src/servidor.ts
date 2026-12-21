@@ -14,6 +14,8 @@ import { registrarRutasUsuarios } from './modulos/usuarios/rutas-usuarios.js';
 import { registrarRutasSucursales } from './modulos/sucursales/rutas-sucursales.js';
 import { registrarRutasConfiguraciones } from './modulos/configuraciones/rutas-configuraciones.js';
 import { registrarRutasProveedores } from './modulos/proveedores/rutas-proveedores.js';
+import { registrarRutasCompras } from './modulos/compras/rutas-compras.js';
+import { registrarRutasInventario } from './modulos/inventario/rutas-inventario.js';
 
 export async function construirServidor(configuracion = cargarConfiguracion()) {
   const servidor = Fastify({
@@ -45,7 +47,7 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
     origin: [configuracion.origenInterfaz],
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'],
-    allowedHeaders: ['content-type', CABECERA_CSRF],
+    allowedHeaders: ['content-type', CABECERA_CSRF, 'idempotency-key'],
     exposedHeaders: ['x-request-id', 'location'],
   });
 
@@ -59,6 +61,8 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   await servidor.register(async modulo => registrarRutasSucursales(modulo, sesiones), { prefix: '/api/v1/sucursales' });
   await servidor.register(async modulo => registrarRutasConfiguraciones(modulo), { prefix: '/api/v1/configuraciones' });
   await servidor.register(async modulo => registrarRutasProveedores(modulo), { prefix: '/api/v1/proveedores' });
+  await servidor.register(async modulo => registrarRutasCompras(modulo), { prefix: '/api/v1/compras' });
+  await servidor.register(async modulo => registrarRutasInventario(modulo), { prefix: '/api/v1/inventario' });
 
   return { servidor, configuracion };
 }

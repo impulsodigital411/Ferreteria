@@ -29,6 +29,7 @@ El MVP `0.0.1` incluye comprobantes internos de venta y tiene presentación prev
 - [Sucursales y asignaciones](documentacion/sistema/sucursales.md)
 - [Configuración del negocio](documentacion/sistema/configuracion.md)
 - [Proveedores e historial de ingresos](documentacion/sistema/proveedores.md)
+- [Compras, recepción y lotes](documentacion/sistema/compras.md)
 - [Interfaz administrativa](documentacion/sistema/interfaz.md)
 - [Estructura técnica](documentacion/sistema/estructura.md)
 - [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
@@ -40,7 +41,7 @@ Las reglas de trabajo y el plan de entregas guían el desarrollo. Registrar cada
 
 ## Base técnica local (Node.js + Fastify + React)
 
-El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, sucursales y configuración. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md).
+El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, sucursales y configuración. La API incorpora proveedores, compras idempotentes con lotes y consulta de inventario por sucursal; las pantallas de productos, compras y ventas quedan pendientes. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md) · [Compras y lotes](documentacion/sistema/compras.md).
 
 ### Requisitos
 

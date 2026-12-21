@@ -8,10 +8,10 @@
 |---|---|
 | Usuario y sucursal | Identidad y alcance verificados por el backend. Un evento global sin sede asociada registra `NULL`. |
 | Fecha UTC | Valor predeterminado de `ocurrido_en` en MariaDB. |
-| Acción, entidad y referencia | Clave del catálogo o `sesiones.cambiar_sucursal`, entidad admitida y su ID decimal. |
+| Acción, entidad y referencia | Clave del catálogo, `sesiones.cambiar_sucursal` o `compras.registrar`, entidad admitida y su ID decimal. |
 | ID de solicitud | UUID generado por Fastify y conservado en `detalle`. |
 | Cambio de permiso | Clave del permiso y efectos anterior y posterior. `null` representa la ausencia de una regla explícita. |
-| Alta, edición y desactivación | Tipo de operación. Las ediciones de cuentas, perfiles, sedes y proveedores guardan solo los nombres de los campos modificados, incluidos identificador comercial y contacto cuando cambian. |
+| Alta, edición y desactivación | Tipo de operación. Las ediciones de cuentas, perfiles, sedes y proveedores guardan solo los nombres de los campos modificados, incluidos identificador comercial y contacto cuando cambian. El alta de compras registra `{ operacion: 'alta' }` sin proveedor, referencias, importes ni líneas. |
 | Asignación y revocación de sede | Operación, usuario afectado y sucursal. |
 | Cambio de sucursal activa | Sucursal anterior y destino del cambio. |
 | Configuración | Clave admitida, versión y valores booleanos anterior y nuevo. El valor anterior puede ser `null` si faltaba un valor explícito. |
@@ -29,3 +29,5 @@ Los errores HTTP conservan su trazabilidad técnica con el ID de solicitud. Las 
 En MariaDB 10.4.32 aislada se comprobó la persistencia del actor, la sucursal, la fecha y la referencia, el descarte de detalles libres y la denegación de escrituras de auditoría fuera de una transacción. Se retiró el permiso de inserción de eventos de la cuenta ficticia y se verificó que el cambio de permiso se revirtió. Los disparadores rechazaron la edición y el borrado de un evento existente. [Ejecución de la suite](permisos.md#pruebas-locales).
 
 Las suites de administración comprobaron los metadatos de usuarios y cambios de sede, y la reversión de cuentas, asignaciones y versiones de configuración cuando falla la escritura de auditoría. [Pruebas de usuarios](usuarios.md#integridad-errores-y-pruebas) y [pruebas de sucursales](sucursales.md#errores-y-pruebas).
+
+La suite de compras verificó el evento `compras.registrar` de entidad `compra` con el ID de la compra, sin datos libres ni importes, y la reversión completa de la solicitud de idempotencia, la compra, los lotes, los movimientos y las existencias cuando se retira el permiso de inserción de auditoría. [Errores y pruebas de compras](compras.md#errores-y-pruebas).
