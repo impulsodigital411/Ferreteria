@@ -1,6 +1,6 @@
 # Infraestructura existente
 
-Infraestructura de `ferreteria_mya` en `dogoantix`. La limpieza histórica se realizó el 09/12/2026 y la instalación del esquema inicial el 15/12/2026.
+Infraestructura de `ferreteria_mya` en `dogoantix`. La limpieza histórica se realizó el 09/12/2026, la instalación del esquema inicial el 15/12/2026 y la actualización administrativa el 17/12/2026. La integración HTTP con la base compartida se validó el 21/12/2026.
 
 ## Servidor y arranque
 
@@ -36,6 +36,8 @@ Infraestructura de `ferreteria_mya` en `dogoantix`. La limpieza histórica se re
 - El 09/12/2026 se confirmaron 16 tablas. Tras validar el respaldo, se eliminaron 15 en orden de dependencia con las comprobaciones de claves foráneas activas. Una nueva conexión confirmó que solo quedaba `_migraciones`, con su estructura, índices y único registro intactos, `002_crear_base_erp_ferreteria.sql`.
 - El 15/12/2026 se aplicó la migración `003_crear_base_operativa.sql` por SSH y `sudo`, directamente sobre la base autorizada mediante el socket privado. Se conservó el registro de `002_crear_base_erp_ferreteria.sql`, cuyo SQL histórico sigue ausente del repositorio. El [esquema inicial instalado](base_datos.md#instalación-en-dogoantix) se verificó en MariaDB 10.4.32.
 - Después de la instalación, `http://127.0.0.1:8082/api/health.php` devolvió HTTP 200, `ok: true`, base `ferreteria_mya` y versión `0.0.03`. Siguió usando la conexión habitual de la aplicación.
+- El 17/12/2026 se aplicaron `004_cargar_perfiles_y_permisos.sql` a las 17:33:59 y `005_habilitar_administracion.sql` a las 17:34:25 sobre `ferreteria_mya`. Se conservaron los registros `002` y `003` y los respaldos privados previos fuera de Git. La migración `006` no se aplicó en la base compartida.
+- El 21/12/2026 se reutilizó el túnel SSH abierto en `127.0.0.1:3307` para comprobar la integración entre la API local, la cuenta habitual de desarrollo y `ferreteria_mya` en `dogoantix`. La base respondió como MariaDB 10.4.32 con 11 tablas InnoDB, 11 claves foráneas, 25 restricciones `CHECK`, cuatro perfiles, 19 permisos y 15 concesiones de perfil. `/api/v1/salud/base-datos` devolvió HTTP 200. El cambio de sucursal y el cierre de sesión se validaron contra la base real con evidencia en [Pruebas ejecutadas](base_datos.md#integración-con-la-base-compartida).
 
 ## Cloudflare Tunnel
 
@@ -65,3 +67,4 @@ Infraestructura de `ferreteria_mya` en `dogoantix`. La limpieza histórica se re
 - Capacidad. Medir el rendimiento con el catálogo, la concurrencia y el volumen previstos en la [matriz de requerimientos](../analisis/requerimientos.md). Comprobar salud del almacenamiento, ancho de banda de subida y estabilidad del servicio. Validar compatibilidad del runtime en un entorno aislado según la [arquitectura](arquitectura.md#compatibilidad-por-comprobar).
 - Recuperación. Definir y comprobar copias automáticas, retención, cifrado y una copia fuera del servidor. Ensayar la recuperación integral de la aplicación y los datos en otro servidor y acordar los tiempos de recuperación.
 - Seguridad y continuidad. Rotar las credenciales expuestas en versiones anteriores y revisar los accesos por entorno y el alcance de `0.0.0.0:8082`. Mantener el puerto `3306` fuera del acceso público. Verificar HTTP 404 para documentación, SQL y archivos de entorno. Acordar el túnel permanente y comprobar la recuperación de PHP y del túnel después de un reinicio planificado.
+- Migraciones. La base compartida permanece en `005`; aplicar `006` requiere autorización y respaldo independientes. Con las pruebas aisladas ya acreditadas no se repitieron ensayos de migración.

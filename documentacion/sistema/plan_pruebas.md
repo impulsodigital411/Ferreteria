@@ -4,6 +4,8 @@ Casos previstos del maestro 0.4. Usar un entorno aislado, datos de prueba y cuen
 
 Registrar por ejecución responsable, fecha, versión o commit, caso, resultado esperado, resultado observado y evidencia sin secretos. Las [pruebas de integridad SQL ejecutadas](base_datos.md#pruebas-ejecutadas) cubren la estructura inicial y la actualización sobre historial simulado. El 15/12/2026 se completó `MIG-01` sobre el historial real y se comprobó la restauración SQL de `RES-01` en una instancia aislada. Quedan pendientes los casos de los módulos por implementar y la recuperación integral en otro servidor. [Evidencia de instalación](base_datos.md#instalación-en-dogoantix).
 
+El 21/12/2026 se completó la validación de integración pendiente contra `ferreteria_mya` en `dogoantix` a través del túnel habitual, con versión `0.0.03` y commit `d252622`. Se reutilizaron las pruebas aisladas ya acreditadas y solo se verificaron contra la base compartida la salud de la API, el ingreso de preparación, el cambio de sucursal y el cierre de sesión. El cambio de sede conservó la sesión, el inicio y el límite absoluto, registró la nueva sede y el evento de auditoría con la sede anterior; el cierre revocó la sesión, limpió la cookie y dejó el contexto en HTTP 401. No se aplicaron migraciones: la base compartida conserva `004` y `005`, mientras `006` sigue pendiente de autorización. [Evidencia de integración](base_datos.md#integración-con-la-base-compartida).
+
 ## Base segura
 
 La implementación de HU-01 verificó `ACC-01` y la parte de sesiones independientes y revocación de `ACC-04` en MariaDB local aislada. También comprobó el rechazo de una sucursal ajena al iniciar sesión. [Pruebas de autenticación](autenticacion.md#pruebas-locales).
