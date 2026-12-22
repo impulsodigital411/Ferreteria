@@ -15,6 +15,8 @@
 | Asignación y revocación de sede | Operación, usuario afectado y sucursal. |
 | Cambio de sucursal activa | Sucursal anterior y destino del cambio. |
 | Configuración | Clave admitida, versión y valores booleanos anterior y nuevo. El valor anterior puede ser `null` si faltaba un valor explícito. |
+| Precio | `precios.editar_general` o `precios.editar_sucursal`, entidad `precio`, referencia a la variante y detalle `precio` con `sucursalId`, versión, precios y márgenes anterior y nuevo. |
+| Ajuste masivo de precios | `precios.ajustar_masivo`, entidad `precio`, referencia a la variante y detalle `precio` más `ajustePrecios` con porcentaje, huella de la vista previa y total. |
 
 El escritor construye el JSON desde campos admitidos y omite cuerpos de solicitudes, credenciales, tokens, hashes y texto libre. Los disparadores existentes protegen las filas frente a edición y borrado. Los cambios repetidos con el mismo efecto conservan un solo evento por transición efectiva. [Registro de eventos en OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude).
 
@@ -33,3 +35,5 @@ Las suites de administración comprobaron los metadatos de usuarios y cambios de
 La suite de compras verificó el evento `compras.registrar` de entidad `compra` con el ID de la compra, sin datos libres ni importes, y la reversión completa de la solicitud de idempotencia, la compra, los lotes, los movimientos y las existencias cuando se retira el permiso de inserción de auditoría. [Errores y pruebas de compras](compras.md#errores-y-pruebas).
 
 La suite de inventario verificó `inventario.ajustar` en entidad `existencia` con los valores de mínimo, en entidad `movimiento_inventario` por cada ajuste sin motivo ni saldos en el detalle, y en entidad `conteo_inicial` para alta y conciliación. También comprobó la reversión completa de ajustes y conciliaciones, incluidas compra, lote, movimiento, existencia y solicitud idempotente, cuando falla la escritura de auditoría. [Errores y pruebas de inventario](inventario.md#errores-y-pruebas).
+
+La suite de precios verificó `precios.editar_general`, `precios.editar_sucursal` y `precios.ajustar_masivo` con entidad `precio`, referencia a la variante, operación, versión, precios y márgenes anteriores y nuevos; en los ajustes masivos comprobó el porcentaje, la huella y el total, y la reversión de la confirmación cuando la vista previa o la versión cambiaron. [Evidencia de precios](precios.md#pruebas).

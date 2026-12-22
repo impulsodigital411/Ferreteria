@@ -73,10 +73,12 @@ El cobro se autoriza en la sucursal activa. La consulta de stock externo del Ven
 | General | `catalogo.editar`, `proveedores.editar`, `precios.editar_general`, `precios.ajustar_masivo`. |
 | Sucursal activa | `compras.consultar`, `compras.registrar`, `compras.consultar_adjuntos`, `precios.editar_sucursal`. |
 
-El futuro servicio de ajuste masivo deberá comprobar también la clave de edición del ámbito elegido. La consulta de adjuntos desde auditoría avanzada deberá comprobar el permiso de la vista, el permiso de adjuntos y el acceso a la sede. Se mantienen las claves expresas para costos y ganancias.
+El servicio de [precios](precios.md) comprueba `precios.ajustar_masivo` y además la clave de edición del ámbito elegido; las sugerencias exigen la edición del ámbito, asignación vigente para el general y las claves expresas `costos.consultar` y `ganancias.consultar`. La consulta de adjuntos desde auditoría avanzada deberá comprobar el permiso de la vista, el permiso de adjuntos y el acceso a la sede. Se mantienen las claves expresas para costos y ganancias.
 
 ## Pruebas locales
 
 El 15/12/2026 aprobaron la compilación, 58 pruebas del servidor y una de la interfaz. La suite usó MariaDB 10.4.32 aislada y datos ficticios. Se comprobó la precedencia en ambos sentidos, el cobro de Vendedor y Encargado, el stock externo sujeto a configuración, las restricciones del Administrador y la auditoría de cambios. La instalación limpia y la actualización con `004` produjeron el mismo catálogo y concesiones iniciales. [Cómo ejecutar las pruebas con MariaDB temporal](autenticacion.md#pruebas-locales).
 
 El 17/12/2026, las pruebas de administración verificaron las claves reservadas, la denegación directa por API y el límite de la administración delegada a la sede activa. La instalación limpia y la actualización con `005` coincidieron en las 19 claves y las 15 concesiones iniciales. [Evidencia de permisos por API](usuarios.md#integridad-errores-y-pruebas) y [pruebas de migraciones](base_datos.md#pruebas-ejecutadas).
+
+El 21/12/2026, las pruebas de precios verificaron las concesiones explícitas de `precios.editar_general`, `precios.editar_sucursal`, `precios.ajustar_masivo`, `costos.consultar` y `ganancias.consultar`, y rechazaron con 403 la falta de permiso de ámbito, la asignación ajena en sugerencias y el ajuste masivo sin su clave. No se modificó la matriz productiva. [Evidencia de precios](precios.md#pruebas).

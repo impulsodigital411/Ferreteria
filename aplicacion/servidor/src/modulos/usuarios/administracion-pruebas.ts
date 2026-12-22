@@ -18,10 +18,10 @@ export async function iniciarAdministracionDePruebas(binarios: string) {
     for (const tabla of ['perfil_permisos', 'usuario_permisos']) {
       await db.query(`GRANT INSERT, UPDATE, DELETE ON ferreteria_mya.${tabla} TO ${cuentaPruebas}`);
     }
-    for (const tabla of ['solicitudes_idempotentes', 'existencias', 'conteos_iniciales']) {
+    for (const tabla of ['solicitudes_idempotentes', 'existencias', 'conteos_iniciales', 'precios', 'precios_sucursal']) {
       await db.query(`GRANT INSERT, UPDATE ON ferreteria_mya.${tabla} TO ${cuentaPruebas}`);
     }
-    for (const tabla of ['compras', 'detalle_compra', 'movimientos_stock']) {
+    for (const tabla of ['compras', 'detalle_compra', 'movimientos_stock', 'historial_precios']) {
       await db.query(`GRANT INSERT ON ferreteria_mya.${tabla} TO ${cuentaPruebas}`);
     }
     await db.query(`GRANT INSERT, UPDATE ON ferreteria_mya.lotes TO ${cuentaPruebas}`);

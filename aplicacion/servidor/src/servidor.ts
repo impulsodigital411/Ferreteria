@@ -16,6 +16,7 @@ import { registrarRutasConfiguraciones } from './modulos/configuraciones/rutas-c
 import { registrarRutasProveedores } from './modulos/proveedores/rutas-proveedores.js';
 import { registrarRutasCompras } from './modulos/compras/rutas-compras.js';
 import { registrarRutasInventario } from './modulos/inventario/rutas-inventario.js';
+import { registrarRutasPrecios } from './modulos/precios/rutas-precios.js';
 
 export async function construirServidor(configuracion = cargarConfiguracion()) {
   const servidor = Fastify({
@@ -63,6 +64,7 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   await servidor.register(async modulo => registrarRutasProveedores(modulo), { prefix: '/api/v1/proveedores' });
   await servidor.register(async modulo => registrarRutasCompras(modulo), { prefix: '/api/v1/compras' });
   await servidor.register(async modulo => registrarRutasInventario(modulo), { prefix: '/api/v1/inventario' });
+  await servidor.register(async modulo => registrarRutasPrecios(modulo), { prefix: '/api/v1/precios' });
 
   return { servidor, configuracion };
 }
