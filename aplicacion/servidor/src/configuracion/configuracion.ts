@@ -1,7 +1,12 @@
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const NOMBRE_BASE_DATOS = 'ferreteria_mya';
+const RAIZ_SERVIDOR = fileURLToPath(new URL('../../', import.meta.url));
+const CARPETA_PUBLICA_INTERFAZ = resolve(RAIZ_SERVIDOR, '../interfaz');
+const DIRECTORIO_ADJUNTOS_PREDETERMINADO = 'almacenamiento-privado/adjuntos-compra';
 
 const clavesBaseDatos = new Set([
   'FERRETERIA_DB_HOST',
@@ -23,6 +28,10 @@ export type ConfiguracionBaseDatos = {
   tiempoSocketMs: number;
 };
 
+export type ConfiguracionAlmacenamientoAdjuntos = {
+  directorio: string;
+};
+
 export type ConfiguracionServidor = {
   puerto: number;
   host: string;
@@ -31,6 +40,7 @@ export type ConfiguracionServidor = {
   commit: string;
   baseDatos: ConfiguracionBaseDatos | null;
   acceso: ConfiguracionAcceso;
+  almacenamientoAdjuntos: ConfiguracionAlmacenamientoAdjuntos;
 };
 
 export type ConfiguracionAcceso = {
@@ -94,6 +104,17 @@ function cargarBaseDatos(entorno: NodeJS.ProcessEnv, archivoLocal: string | URL)
   return { host, puerto, usuario, contrasena, limiteConexiones, tiempoConexionMs, tiempoEsperaMs, tiempoConsultaMs, tiempoSocketMs };
 }
 
+function cargarAlmacenamientoAdjuntos(entorno: NodeJS.ProcessEnv): ConfiguracionAlmacenamientoAdjuntos {
+  const valor = (entorno.FERRETERIA_ADJUNTOS_DIR ?? DIRECTORIO_ADJUNTOS_PREDETERMINADO).trim();
+  if (!valor || valor.includes('\0')) throw new Error('Directorio de adjuntos inválido');
+  const directorio = isAbsolute(valor) ? resolve(valor) : resolve(RAIZ_SERVIDOR, valor);
+  const relativoInterfaz = relative(CARPETA_PUBLICA_INTERFAZ, directorio);
+  const dentroDeInterfaz = relativoInterfaz === ''
+    || (!relativoInterfaz.startsWith(`..${sep}`) && relativoInterfaz !== '..' && !isAbsolute(relativoInterfaz));
+  if (dentroDeInterfaz) throw new Error('El directorio de adjuntos debe estar fuera de la interfaz pública');
+  return { directorio };
+}
+
 function leerVersion(archivo: string | URL): string {
   try {
     return readFileSync(archivo, 'utf8').replace(/^\uFEFF/, '').trim();
@@ -134,5 +155,6 @@ export function cargarConfiguracion(
     commit: (entorno.FERRETERIA_COMMIT ?? '').trim().slice(0, 7),
     baseDatos: cargarBaseDatos(entorno, archivoLocal),
     acceso: { duracionMaximaMinutos, inactividadMinutos, cookieSegura: cookieSegura === 'true' || origen.protocol === 'https:' },
+    almacenamientoAdjuntos: cargarAlmacenamientoAdjuntos(entorno),
   };
 }

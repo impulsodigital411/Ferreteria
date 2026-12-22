@@ -49,7 +49,7 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'],
     allowedHeaders: ['content-type', CABECERA_CSRF, 'idempotency-key'],
-    exposedHeaders: ['x-request-id', 'location'],
+    exposedHeaders: ['x-request-id', 'location', 'content-disposition'],
   });
 
   registrarErroresHttp(servidor);
@@ -62,7 +62,8 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
   await servidor.register(async modulo => registrarRutasSucursales(modulo, sesiones), { prefix: '/api/v1/sucursales' });
   await servidor.register(async modulo => registrarRutasConfiguraciones(modulo), { prefix: '/api/v1/configuraciones' });
   await servidor.register(async modulo => registrarRutasProveedores(modulo), { prefix: '/api/v1/proveedores' });
-  await servidor.register(async modulo => registrarRutasCompras(modulo), { prefix: '/api/v1/compras' });
+  await servidor.register(async modulo => registrarRutasCompras(modulo, configuracion.almacenamientoAdjuntos.directorio),
+    { prefix: '/api/v1/compras' });
   await servidor.register(async modulo => registrarRutasInventario(modulo), { prefix: '/api/v1/inventario' });
   await servidor.register(async modulo => registrarRutasPrecios(modulo), { prefix: '/api/v1/precios' });
 

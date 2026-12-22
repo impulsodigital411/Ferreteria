@@ -6,6 +6,8 @@ const errores = {
   403: { codigo: 'acceso_denegado', mensaje: 'Acceso denegado' },
   404: { codigo: 'no_encontrado', mensaje: 'Ruta no encontrada' },
   409: { codigo: 'conflicto', mensaje: 'La solicitud produjo un conflicto' },
+  413: { codigo: 'archivo_demasiado_grande', mensaje: 'Archivo demasiado grande' },
+  415: { codigo: 'formato_no_admitido', mensaje: 'Formato no admitido' },
   429: { codigo: 'demasiados_intentos', mensaje: 'Demasiados intentos de ingreso' },
   500: { codigo: 'error_interno', mensaje: 'Error interno del servidor' },
   503: { codigo: 'servicio_no_disponible', mensaje: 'Servicio temporalmente no disponible' },

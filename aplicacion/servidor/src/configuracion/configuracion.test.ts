@@ -1,6 +1,6 @@
 import { mkdtempSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cargarConfiguracion } from './configuracion.js';
 
@@ -48,4 +48,16 @@ describe('configuración de MariaDB', () => {
       }, archivo).baseDatos).toBeNull();
     },
   );
+
+  it('ubica los adjuntos en un directorio privado configurable fuera de la interfaz', () => {
+    const predeterminada = cargarConfiguracion({}, archivo).almacenamientoAdjuntos;
+    expect(basename(predeterminada.directorio)).toBe('adjuntos-compra');
+    expect(predeterminada.directorio).not.toContain(`${join('aplicacion', 'interfaz')}`);
+
+    const personalizada = resolve(carpeta, 'adjuntos-privados');
+    expect(cargarConfiguracion({ FERRETERIA_ADJUNTOS_DIR: personalizada }, archivo).almacenamientoAdjuntos)
+      .toEqual({ directorio: personalizada });
+    expect(() => cargarConfiguracion({ FERRETERIA_ADJUNTOS_DIR: '../interfaz/public/adjuntos' }, archivo))
+      .toThrow('fuera de la interfaz pública');
+  });
 });

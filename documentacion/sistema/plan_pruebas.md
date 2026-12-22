@@ -37,6 +37,8 @@ La API de inventario se probó en MariaDB 10.4.32 aislada con seis casos: existe
 
 La API de precios se probó en MariaDB 10.4.32 aislada con tres casos en `aplicacion/servidor/src/modulos/precios/precios.test.ts`: listado y edición general y local con versiones, nulos, no-op, retiro, historial, auditoría y aislamiento por sede; sugerencias con último costo confirmado, margen local o general, permisos expresos y redondeo hacia arriba; y ajustes masivos con filtros de categoría, marca y ámbito, validaciones, vista previa, confirmación transaccional, idempotencia por cuerpo y cabecera, concurrencia con la misma clave y con claves distintas, reconstrucción del resultado, redondeo sin cambio omitido y reversión ante huella o versión vencida. El 21/12/2026 la suite completa del servidor aprobó 92 pruebas. [Evidencia de precios](precios.md#pruebas).
 
+La API de adjuntos privados de compra se probó en MariaDB 10.4.32 aislada con cinco casos en `aplicacion/servidor/src/modulos/compras/adjuntos.test.ts`: dos pruebas de procesamiento de imágenes y tres de integración. Verificó JPEG, PNG y WebP, orientación y eliminación de metadatos, rechazo de tipo incoherente, animación, daño y límites de tamaño y dimensiones, carga exacta de 10 MiB, permisos de carga, consulta y descarga, aislamiento por sede, auditoría sin secretos, integridad por hash, rechazo de archivo alterado y reversión transaccional ante fallo de almacenamiento. El 21/12/2026 la suite completa del servidor aprobó 98 pruebas, incluidas las cinco de adjuntos y la validación de `FERRETERIA_ADJUNTOS_DIR`. [Evidencia de compras y adjuntos](compras.md#errores-y-pruebas).
+
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |
 | CAT-01 | Escanear código conocido y desconocido. Repetir alta | Reutiliza variante. Código ambiguo rechazado. No duplica |
@@ -67,7 +69,7 @@ La API de precios se probó en MariaDB 10.4.32 aislada con tres casos en `aplica
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |
 | AUD-01 | Cambiar precio, permiso, registrar compra/venta/devolución | Actividad reproducible por actor/sede/fecha. Resumen concilia |
-| ADJ-01 | Subir archivo inválido/grande, consultar imagen ajena | Rechazo validado. Sin acceso cruzado. Imagen privada válida |
+| ADJ-01 | Subir archivo inválido/grande, consultar imagen ajena | Rechazo validado. Sin acceso cruzado. Imagen privada válida. La API cubre carga, límites, procesamiento, autorización y descarga; la interfaz de compras y la vista de auditoría avanzada quedan pendientes. |
 | RES-01 | Restaurar copia de prueba en instancia aislada | Conteos e integridad verificados. Servicio funcional. Tiempo registrado |
 | DIS-01 | Lector USB, PC y celular. Comprobante interno. Impresión y cámara solo si se aprueba el medio/hardware. | Escaneo y flujo en PC y celular correctos. Comprobante interno legible. Impresión y cámara solo si se aprueba su alcance y se prueba el hardware. |
 | FAL-01 | Caída de Internet/BD, timeout, reinicio | Sin confirmación falsa. Recuperar y consultar estado. Sin offline automático. Ejecutar protocolo manual y conciliar |

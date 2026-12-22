@@ -17,6 +17,7 @@
 | Configuración | Clave admitida, versión y valores booleanos anterior y nuevo. El valor anterior puede ser `null` si faltaba un valor explícito. |
 | Precio | `precios.editar_general` o `precios.editar_sucursal`, entidad `precio`, referencia a la variante y detalle `precio` con `sucursalId`, versión, precios y márgenes anterior y nuevo. |
 | Ajuste masivo de precios | `precios.ajustar_masivo`, entidad `precio`, referencia a la variante y detalle `precio` más `ajustePrecios` con porcentaje, huella de la vista previa y total. |
+| Adjunto de compra | Alta: `compras.registrar`, entidad `adjunto_compra`, referencia al adjunto y detalle `operacion: 'alta'` con `adjunto: { compraId, formato, bytes, huella }`. Listado: `compras.consultar_adjuntos`, entidad `compra`, referencia a la compra y `operacion: 'consulta'`. Descarga: `compras.consultar_adjuntos`, entidad `adjunto_compra`, referencia al adjunto y `operacion: 'descarga'` con los mismos metadatos de imagen. No incluye clave de almacenamiento, ruta, nombre original ni contenido. |
 
 El escritor construye el JSON desde campos admitidos y omite cuerpos de solicitudes, credenciales, tokens, hashes y texto libre. Los disparadores existentes protegen las filas frente a edición y borrado. Los cambios repetidos con el mismo efecto conservan un solo evento por transición efectiva. [Registro de eventos en OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude).
 
@@ -24,7 +25,7 @@ El escritor construye el JSON desde campos admitidos y omite cuerpos de solicitu
 
 Ejecutar la mutación con el `consultar` provisto por `servidor.permisos.ejecutar`. Dentro de esa transacción, esperar `registrarEventoAuditoria(consultar, contexto, evento)` antes de devolver el resultado. El `contexto` identifica al actor y la sucursal autorizados. Una operación nueva que necesite datos adicionales define su lista de campos admitidos en el escritor.
 
-Los errores HTTP conservan su trazabilidad técnica con el ID de solicitud. Las vistas simple y avanzada, su filtrado y los adjuntos se incorporarán en las funcionalidades de consulta de auditoría. La [matriz aprobada](permisos.md#matriz-inicial-aprobada) distingue la vista y el alcance global. Los costos y las ganancias requerirán sus permisos expresos también en esas vistas.
+Los errores HTTP conservan su trazabilidad técnica con el ID de solicitud. Las vistas simple y avanzada y su filtrado se incorporarán en las funcionalidades de consulta de auditoría; los eventos de alta, consulta y descarga de adjuntos ya se registran en las rutas de [compras](compras.md#adjuntos-privados-de-compra). La [matriz aprobada](permisos.md#matriz-inicial-aprobada) distingue la vista y el alcance global. Los costos y las ganancias requerirán sus permisos expresos también en esas vistas.
 
 ## Pruebas locales
 
@@ -37,3 +38,5 @@ La suite de compras verificó el evento `compras.registrar` de entidad `compra` 
 La suite de inventario verificó `inventario.ajustar` en entidad `existencia` con los valores de mínimo, en entidad `movimiento_inventario` por cada ajuste sin motivo ni saldos en el detalle, y en entidad `conteo_inicial` para alta y conciliación. También comprobó la reversión completa de ajustes y conciliaciones, incluidas compra, lote, movimiento, existencia y solicitud idempotente, cuando falla la escritura de auditoría. [Errores y pruebas de inventario](inventario.md#errores-y-pruebas).
 
 La suite de precios verificó `precios.editar_general`, `precios.editar_sucursal` y `precios.ajustar_masivo` con entidad `precio`, referencia a la variante, operación, versión, precios y márgenes anteriores y nuevos; en los ajustes masivos comprobó el porcentaje, la huella y el total, y la reversión de la confirmación cuando la vista previa o la versión cambiaron. [Evidencia de precios](precios.md#pruebas).
+
+La suite de adjuntos verificó el alta en entidad `adjunto_compra` con formato, bytes y huella; la consulta en entidad `compra`; la descarga en entidad `adjunto_compra`; la ausencia de clave de almacenamiento y costos; y la reversión conjunta de fila y auditoría cuando falla la escritura en disco. También comprobó que una descarga alterada no registra un evento de descarga. [Evidencia de adjuntos](compras.md#errores-y-pruebas).

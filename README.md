@@ -43,7 +43,7 @@ Las reglas de trabajo y el plan de entregas guían el desarrollo. Registrar cada
 
 ## Base técnica local (Node.js + Fastify + React)
 
-El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, sucursales y configuración. La API incorpora proveedores, compras idempotentes con lotes, existencias por sucursal, stock mínimo, ajustes trazables, conteos iniciales conciliables, precios generales y locales, historial, sugerencias por margen y ajustes masivos con vista previa; las pantallas de productos, compras, inventario, precios y ventas quedan pendientes. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md) · [Compras y lotes](documentacion/sistema/compras.md) · [Inventario y conteos](documentacion/sistema/inventario.md) · [Precios y ajustes masivos](documentacion/sistema/precios.md).
+El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, sucursales y configuración. La API incorpora proveedores, compras idempotentes con lotes, adjuntos privados opcionales para compras, existencias por sucursal, stock mínimo, ajustes trazables, conteos iniciales conciliables, precios generales y locales, historial, sugerencias por margen y ajustes masivos con vista previa; las pantallas de productos, compras, inventario, precios y ventas quedan pendientes. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md) · [Compras, lotes y adjuntos](documentacion/sistema/compras.md) · [Inventario y conteos](documentacion/sistema/inventario.md) · [Precios y ajustes masivos](documentacion/sistema/precios.md).
 
 ### Requisitos
 
@@ -60,7 +60,7 @@ npm install
 
 ### Configuración local
 
-- Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` solo si se necesita cambiar puerto, host u origen. Valores predeterminados: `PUERTO_SERVIDOR=3001`, `HOST_SERVIDOR=127.0.0.1`, `ORIGEN_INTERFAZ=http://127.0.0.1:5173`.
+- Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` solo si se necesita cambiar puerto, host, origen o almacenamiento. Valores predeterminados: `PUERTO_SERVIDOR=3001`, `HOST_SERVIDOR=127.0.0.1`, `ORIGEN_INTERFAZ=http://127.0.0.1:5173`, `FERRETERIA_ADJUNTOS_DIR=almacenamiento-privado/adjuntos-compra`. El directorio de adjuntos queda fuera de `aplicacion/interfaz`, excluido por Git y debe incluirse en el respaldo junto con MariaDB.
 - Interfaz: `aplicacion/interfaz/.env.example` muestra el ajuste opcional `VITE_API_ORIGEN`. Los valores predeterminados usan la API local en desarrollo y el mismo origen en producción.
 - La comprobación de MariaDB usa el `.env.local` privado de la raíz y requiere el túnel autorizado. La salud general de Fastify está disponible con la configuración HTTP predeterminada. [API base](documentacion/sistema/api.md).
 

@@ -19,6 +19,9 @@ contexto-nueva-app.md
 # Identidad local del dev: cada persona escribe su nombre aca
 whoiam.md
 
+# Adjuntos privados de compras: nunca al repo
+aplicacion/servidor/almacenamiento-privado/
+
 # Configuracion privada y artefactos generados
 .env
 .env.*

@@ -12,6 +12,7 @@ Base técnica local del monolito modular. No incluye módulos funcionales del ne
 | Fastify | 5.12.9 |
 | @fastify/cors | 11.4.3 |
 | MariaDB Connector/Node.js | 3.5.5 |
+| sharp | 0.35.6 |
 | React | 19.3.1 |
 | React DOM | 19.3.1 |
 | Vite | 6.4.6 |
@@ -85,8 +86,11 @@ aplicacion/
           proveedores.test.ts
         compras/
           compras.ts
+          adjuntos-almacenamiento.ts
+          adjuntos.ts
           rutas-compras.ts
           compras.test.ts
+          adjuntos.test.ts
         inventario/
           inventario.ts
           comunes.ts
@@ -163,7 +167,7 @@ tsconfig.base.json
 - `aplicacion/servidor/src/modulos/usuarios/` y `modulos/perfiles/` gestionan cuentas, perfiles personalizados y reglas explícitas de permisos. `servicios/administrador-operativo.ts` protege el acceso del último administrador en flujos de cuentas y de sedes. [Usuarios y perfiles](usuarios.md).
 - `aplicacion/servidor/src/modulos/sucursales/` y `modulos/configuraciones/` gestionan sedes y asignaciones, el cambio de sucursal de una sesión y la configuración por ámbito. [Sucursales](sucursales.md) y [configuración](configuracion.md).
 - `aplicacion/servidor/src/modulos/proveedores/` administra la ficha de proveedores y consulta su historial de ingresos por sucursal activa y fechas, con ocultamiento de costos sin `costos.consultar`. [Proveedores e historial](proveedores.md).
-- `aplicacion/servidor/src/modulos/compras/` registra recepciones idempotentes con validación de catálogo, conversiones exactas, lotes, movimientos, existencias, conciliación de saldos y auditoría; `modulos/inventario/` conserva la consulta de lotes y agrega existencias por sucursal, stock mínimo, ajustes trazables, movimientos y conteos iniciales conciliables; `modulos/precios/` administra precios generales y excepciones locales con versión e historial, sugerencias por margen y ajustes masivos con vista previa, idempotencia y concurrencia. `infraestructura/decimales.ts` centraliza la aritmética decimal exacta. [Compras y lotes](compras.md) · [Inventario](inventario.md) · [Precios](precios.md).
+- `aplicacion/servidor/src/modulos/compras/` registra recepciones idempotentes con validación de catálogo, conversiones exactas, lotes, movimientos, existencias, conciliación de saldos y auditoría, y administra adjuntos privados con `adjuntos-almacenamiento.ts` (procesamiento `sharp`, clave aleatoria, escritura atómica y verificación de hash) y `adjuntos.ts` (transacción, permisos, auditoría y descarga). `modulos/inventario/` conserva la consulta de lotes y agrega existencias por sucursal, stock mínimo, ajustes trazables, movimientos y conteos iniciales conciliables; `modulos/precios/` administra precios generales y excepciones locales con versión e historial, sugerencias por margen y ajustes masivos con vista previa, idempotencia y concurrencia. `infraestructura/decimales.ts` centraliza la aritmética decimal exacta. [Compras, lotes y adjuntos](compras.md) · [Inventario](inventario.md) · [Precios](precios.md).
 - `aplicacion/interfaz/src/punto-entrada.tsx`: montaje React y carga de estilos.
 - `aplicacion/interfaz/src/Aplicacion.tsx` monta la interfaz de administración y mantiene el contexto de sesión. [Interfaz administrativa](interfaz.md).
 - `aplicacion/interfaz/src/componentes/ui/tarjeta.tsx`: componente base estilo shadcn/ui.
@@ -173,7 +177,7 @@ tsconfig.base.json
 
 ## Configuración local (sin secretos)
 
-- Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` si se necesita cambiar valores. Variables: `PUERTO_SERVIDOR` (predeterminado `3001`), `HOST_SERVIDOR` (`127.0.0.1`), `ORIGEN_INTERFAZ` (`http://127.0.0.1:5173`).
+- Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` si se necesita cambiar valores. Variables: `PUERTO_SERVIDOR` (predeterminado `3001`), `HOST_SERVIDOR` (`127.0.0.1`), `ORIGEN_INTERFAZ` (`http://127.0.0.1:5173`) y `FERRETERIA_ADJUNTOS_DIR` (`almacenamiento-privado/adjuntos-compra`, fuera de la interfaz y excluido por Git).
 - Interfaz: `aplicacion/interfaz/.env.example` incluye `VITE_NOMBRE_APLICACION` como ejemplo; no es obligatoria para arrancar.
 - La comprobación de MariaDB carga el `.env.local` privado de la raíz. El ejemplo del workspace documenta los ajustes del pool. [Configuración de la API](api.md#conexión-y-configuración).
 
@@ -196,7 +200,7 @@ En la validación previa de la estructura, `npm run desarrollo` levantó ambos p
 
 El 17/12/2026 se verificó la API de administración en MariaDB 10.4.32 local aislada. Compilaron ambos workspaces. Aprobaron 70 pruebas de servidor y una de interfaz. La prueba adicional de CORS verificó los métodos de escritura desde el origen configurado. `npm audit` informó 0 vulnerabilidades. [Casos y evidencia](plan_pruebas.md#base-segura).
 
-El 21/12/2026 se incorporaron la API de compras, la consulta de lotes, la API de inventario y la API de precios. `npm run compilar:servidor` compiló sin errores y `npm run pruebas:servidor` aprobó las 92 pruebas del servidor en MariaDB 10.4.32 aislada, incluidas las cinco de recepción, idempotencia, concurrencia, aislamiento por sede y reversión ante fallo de auditoría, las seis de existencias, mínimos, ajustes y conteos iniciales, y las tres de precios, sugerencias y ajustes masivos. [Evidencia de compras](compras.md#errores-y-pruebas) · [Evidencia de inventario](inventario.md#errores-y-pruebas) · [Evidencia de precios](precios.md#pruebas).
+El 21/12/2026 se incorporaron la API de compras, la consulta de lotes, la API de inventario, la API de precios y los adjuntos privados de compra. `npm run compilar:servidor` compiló sin errores y `npm run pruebas:servidor` aprobó las 98 pruebas del servidor en MariaDB 10.4.32 aislada, incluidas las cinco de recepción, idempotencia, concurrencia, aislamiento por sede y reversión ante fallo de auditoría, las cinco de adjuntos, la validación de su directorio, las seis de existencias, mínimos, ajustes y conteos iniciales, y las tres de precios, sugerencias y ajustes masivos. [Evidencia de compras y adjuntos](compras.md#errores-y-pruebas) · [Evidencia de inventario](inventario.md#errores-y-pruebas) · [Evidencia de precios](precios.md#pruebas).
 
 ## Compatibilidad y auditoría de Vitest
 
@@ -205,5 +209,5 @@ El 21/12/2026 se incorporaron la API de compras, la consulta de lotes, la API de
 
 ## Límites
 
-- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos. La interfaz cubre la administración y quedan pendientes las pantallas y los módulos de productos, inventario, precios, ventas y cajas.
+- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, adjuntos privados de compra, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos. La interfaz cubre la administración y quedan pendientes las pantallas y los módulos de productos, inventario, precios, ventas y cajas.
 - La API de administración requiere la migración 005 y la de proveedores, compras, inventario y precios requiere además la 006. [Esquema y actualización incremental](base_datos.md#actualización-incremental).

@@ -7,7 +7,9 @@ export const contrasenaFicticia = 'clave local de pruebas';
 export const cuentaPruebas = "'acceso_pruebas'@'127.0.0.1'";
 const cabeceras = { origin: 'http://127.0.0.1:5173', 'x-proteccion-csrf': '1' };
 
-export async function iniciarAdministracionDePruebas(binarios: string) {
+export async function iniciarAdministracionDePruebas(
+  binarios: string, opciones: { directorioAdjuntos?: string } = {},
+) {
   const base = await iniciarMariaDbDePruebas(binarios);
   let servidor: FastifyInstance | undefined;
   const db = base.administrador;
@@ -21,7 +23,7 @@ export async function iniciarAdministracionDePruebas(binarios: string) {
     for (const tabla of ['solicitudes_idempotentes', 'existencias', 'conteos_iniciales', 'precios', 'precios_sucursal']) {
       await db.query(`GRANT INSERT, UPDATE ON ferreteria_mya.${tabla} TO ${cuentaPruebas}`);
     }
-    for (const tabla of ['compras', 'detalle_compra', 'movimientos_stock', 'historial_precios']) {
+    for (const tabla of ['compras', 'detalle_compra', 'movimientos_stock', 'historial_precios', 'adjuntos_compra']) {
       await db.query(`GRANT INSERT ON ferreteria_mya.${tabla} TO ${cuentaPruebas}`);
     }
     await db.query(`GRANT INSERT, UPDATE ON ferreteria_mya.lotes TO ${cuentaPruebas}`);
@@ -33,7 +35,10 @@ export async function iniciarAdministracionDePruebas(binarios: string) {
         SELECT ?, ?, ?, id, ? FROM perfiles WHERE codigo = ?`, [id, nombre, nombre, huella, perfil]);
     }
     await db.query('INSERT INTO usuario_sucursales (usuario_id, sucursal_id) VALUES (1,1), (2,2), (3,1)');
-    ({ servidor } = await construirServidor(base.configuracion));
+    const configuracion = opciones.directorioAdjuntos
+      ? { ...base.configuracion, almacenamientoAdjuntos: { directorio: opciones.directorioAdjuntos } }
+      : base.configuracion;
+    ({ servidor } = await construirServidor(configuracion));
   } catch (error) {
     await base.cerrar();
     throw error;

@@ -73,7 +73,7 @@ El cobro se autoriza en la sucursal activa. La consulta de stock externo del Ven
 | General | `catalogo.editar`, `proveedores.editar`, `precios.editar_general`, `precios.ajustar_masivo`. |
 | Sucursal activa | `compras.consultar`, `compras.registrar`, `compras.consultar_adjuntos`, `precios.editar_sucursal`. |
 
-El servicio de [precios](precios.md) comprueba `precios.ajustar_masivo` y además la clave de edición del ámbito elegido; las sugerencias exigen la edición del ámbito, asignación vigente para el general y las claves expresas `costos.consultar` y `ganancias.consultar`. La consulta de adjuntos desde auditoría avanzada deberá comprobar el permiso de la vista, el permiso de adjuntos y el acceso a la sede. Se mantienen las claves expresas para costos y ganancias.
+El servicio de [precios](precios.md) comprueba `precios.ajustar_masivo` y además la clave de edición del ámbito elegido; las sugerencias exigen la edición del ámbito, asignación vigente para el general y las claves expresas `costos.consultar` y `ganancias.consultar`. La [consulta de adjuntos](compras.md#adjuntos-privados-de-compra) exige `compras.consultar_adjuntos`, `auditoria.consultar_avanzada` y la compra en la sede activa; la carga exige `compras.registrar`. Se mantienen las claves expresas para costos y ganancias.
 
 ## Pruebas locales
 

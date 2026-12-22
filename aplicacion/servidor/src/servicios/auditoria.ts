@@ -3,9 +3,10 @@ import { esIdPersistente } from '../infraestructura/identificadores.js';
 import { esClavePermiso, esEfectoPermiso, type ClavePermiso, type EfectoPermiso } from '../modulos/permisos/catalogo.js';
 import { CLAVE_STOCK_EXTERNO } from '../modulos/configuraciones/valores.js';
 
-const entidades = ['perfil', 'usuario', 'sucursal', 'configuracion', 'proveedor', 'compra', 'existencia',
+const entidades = ['perfil', 'usuario', 'sucursal', 'configuracion', 'proveedor', 'compra', 'adjunto_compra', 'existencia',
   'movimiento_inventario', 'conteo_inicial', 'precio', 'venta', 'caja'] as const;
-const operaciones = ['alta', 'edicion', 'desactivacion', 'asignacion', 'revocacion', 'cambio_sucursal', 'configuracion'] as const;
+const operaciones = ['alta', 'edicion', 'desactivacion', 'asignacion', 'revocacion', 'cambio_sucursal', 'configuracion',
+  'consulta', 'descarga'] as const;
 const camposAuditables = ['nombre', 'nombreUsuario', 'perfilId', 'activo', 'activa', 'credencial', 'codigo', 'descripcion',
   'identificadorComercial', 'contacto'] as const;
 
@@ -33,6 +34,13 @@ type AjustePreciosAuditoria = {
   total: number;
 };
 
+type AdjuntoAuditoria = {
+  compraId: string;
+  formato: 'jpeg' | 'png' | 'webp';
+  bytes: number;
+  huella: string;
+};
+
 type EventoAuditoria = {
   tipo: ClavePermiso | 'sesiones.cambiar_sucursal';
   entidad: typeof entidades[number];
@@ -46,6 +54,7 @@ type EventoAuditoria = {
     minimo?: { varianteId: string; sucursalId: string; anterior: string | null; nuevo: string | null };
     precio?: PrecioAuditoria;
     ajustePrecios?: AjustePreciosAuditoria;
+    adjunto?: AdjuntoAuditoria;
   };
 };
 
@@ -83,6 +92,7 @@ export async function registrarEventoAuditoria(consultar: Consultar, contexto: C
   const minimo = datos?.minimo;
   const precio = datos?.precio;
   const ajustePrecios = datos?.ajustePrecios;
+  const adjunto = datos?.adjunto;
   if (datos && (cambio || !operaciones.includes(datos.operacion)
     || (datos.campos !== undefined && (!Array.isArray(datos.campos) || datos.campos.some(campo => !camposAuditables.includes(campo))))
     || (datos.sucursalAnteriorId !== undefined && !esIdPersistente(datos.sucursalAnteriorId))
@@ -102,7 +112,13 @@ export async function registrarEventoAuditoria(consultar: Consultar, contexto: C
     || (ajustePrecios && (evento.entidad !== 'precio' || datos.operacion !== 'edicion' || !precio
       || !esPorcentajeAuditado(ajustePrecios.porcentaje)
       || typeof ajustePrecios.huellaVistaPrevia !== 'string' || !/^[0-9a-f]{64}$/.test(ajustePrecios.huellaVistaPrevia)
-      || !Number.isSafeInteger(ajustePrecios.total) || ajustePrecios.total < 1)))) {
+      || !Number.isSafeInteger(ajustePrecios.total) || ajustePrecios.total < 1))
+    || (adjunto && (evento.entidad !== 'adjunto_compra'
+      || (datos.operacion !== 'alta' && datos.operacion !== 'descarga')
+      || !esIdPersistente(adjunto.compraId)
+      || !['jpeg', 'png', 'webp'].includes(adjunto.formato)
+      || !Number.isSafeInteger(adjunto.bytes) || adjunto.bytes < 1 || adjunto.bytes > 10_485_760
+      || typeof adjunto.huella !== 'string' || !/^[0-9a-f]{64}$/.test(adjunto.huella))))) {
     throw new Error('Detalle de auditoría inválido');
   }
 
@@ -129,6 +145,11 @@ export async function registrarEventoAuditoria(consultar: Consultar, contexto: C
       ajustePrecios: {
         porcentaje: ajustePrecios.porcentaje, huellaVistaPrevia: ajustePrecios.huellaVistaPrevia,
         total: ajustePrecios.total,
+      },
+    }),
+    ...(adjunto && {
+      adjunto: {
+        compraId: adjunto.compraId, formato: adjunto.formato, bytes: adjunto.bytes, huella: adjunto.huella,
       },
     }),
   };

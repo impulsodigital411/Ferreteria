@@ -19,6 +19,8 @@ El servidor genera un UUID por solicitud y lo devuelve en `X-Request-ID`. Los er
 | 403 | `acceso_denegado` | Permisos insuficientes |
 | 404 | `no_encontrado` | Ruta, recurso o clave desconocidos |
 | 409 | `conflicto` | Duplicado, versión desactualizada o cambio incompatible con el estado del recurso |
+| 413 | `archivo_demasiado_grande` | Adjunto mayor a 10 MiB |
+| 415 | `formato_no_admitido` | Tipo de adjunto fuera de JPEG, PNG o WebP |
 | 429 | `demasiados_intentos` | Límite de intentos de ingreso |
 | 500 | `error_interno` | Error inesperado |
 | 503 | `servicio_no_disponible` | Dependencia temporalmente indisponible |
@@ -42,7 +44,7 @@ Las rutas requieren la cabecera `X-Proteccion-CSRF`. Las operaciones POST verifi
 | `/api/v1/sucursales` | Administración de sedes y asignaciones, consulta de sedes autorizadas y cambio de sede activa. [Contratos de sucursales](sucursales.md). |
 | `/api/v1/configuraciones` | Consulta y edición con versión de valores generales y por sucursal. [Contratos de configuración](configuracion.md). |
 | `/api/v1/proveedores` | Alta, búsqueda, edición y desactivación de proveedores; historial de ingresos por sucursal activa y fechas. [Contratos de proveedores](proveedores.md). |
-| `/api/v1/compras` | Alta idempotente de recepciones con detalles y lotes; consulta individual y listado por sucursal activa, proveedor y fechas. [Contrato de compras](compras.md). |
+| `/api/v1/compras` | Alta idempotente de recepciones con detalles y lotes; consulta individual y listado por sucursal activa, proveedor y fechas; carga binaria, listado y descarga autorizada de adjuntos privados. [Contrato de compras](compras.md). |
 | `/api/v1/inventario` | Consulta de lotes y existencias por sucursal, gestión de stock mínimo, ajustes trazables, movimientos y conteos iniciales conciliables. [Contrato de inventario](inventario.md). |
 | `/api/v1/precios` | Consulta y edición de precios generales y excepciones locales con versión e historial, sugerencias por margen y ajustes masivos con vista previa, confirmación e idempotencia. [Contrato de precios](precios.md). |
 
@@ -61,6 +63,12 @@ Los ajustes del pool se pueden exportar al proceso o definir en el `.env` del wo
 | `FERRETERIA_DB_TIMEOUT_ESPERA_MS` | 3000 | Espera para adquirir una conexión del pool |
 | `FERRETERIA_DB_TIMEOUT_CONSULTA_MS` | 2000 | Ejecución de cada consulta en MariaDB |
 | `FERRETERIA_DB_TIMEOUT_SOCKET_MS` | 5000 | Inactividad del socket establecido |
+
+| Variable | Valor predeterminado | Aplicación |
+|---|---:|---|
+| `FERRETERIA_ADJUNTOS_DIR` | `almacenamiento-privado/adjuntos-compra` | Directorio privado y persistente de adjuntos. Las rutas relativas se resuelven desde `aplicacion/servidor/`; se rechazan valores vacíos, con NUL o dentro de `aplicacion/interfaz`. |
+
+`configuracion/configuracion.ts` valida el directorio de adjuntos al arrancar. El valor predeterminado queda fuera de la carpeta pública y está excluido por `.gitignore`; no se sirve como archivo estático. El respaldo debe incluir la base y ese directorio de forma coordinada. [Detalle de adjuntos](compras.md#adjuntos-privados-de-compra).
 
 `infraestructura/conexion.ts` crea un pool por instancia HTTP con el conector oficial `mariadb` 3.5.5. El pool abre conexiones bajo demanda, ejecuta las consultas con marcadores `?` y devuelve cada conexión al finalizar. Fastify cierra el pool al detenerse mediante `SIGINT`, `SIGTERM` o un cierre programático. La comprobación de base usa un `SELECT` parametrizado que valida la base seleccionada. [API de promesas del conector MariaDB](https://mariadb.com/docs/connectors/mariadb-connector-nodejs/connector-nodejs-promise-api).
 
@@ -82,6 +90,8 @@ curl -i http://127.0.0.1:3001/api/v1/salud/base-datos
 | Prueba | Resultado observado |
 |---|---|
 | `npm run compilar` | Compilación del servidor y de la interfaz aprobada en Node.js 24.12.0. |
-| `npm run pruebas` | 20 pruebas del servidor y 1 de la interfaz aprobadas. Se verificaron la carga de configuración, los siete estados de error, los identificadores y el rechazo de entradas mal formadas. |
+| `npm run pruebas` | 20 pruebas del servidor y 1 de la interfaz aprobadas. Se verificaron la carga de configuración, los siete estados de error originales, los identificadores y el rechazo de entradas mal formadas. |
 | MariaDB real | El `SELECT` parametrizado devolvió `ferreteria_mya`, versión `10.4.32-MariaDB` y el valor de prueba ligado al marcador `?`. El proceso HTTP local devolvió 200 en las tres rutas con el túnel habitual y la cuenta configurada. |
 | Indisponibilidad aislada | Un socket local aceptó la conexión TCP sin iniciar el protocolo MariaDB. La comprobación de base devolvió 503 y `/api/v1/salud` respondió 200. El cierre programático completó la liberación del pool. |
+
+El 21/12/2026 se incorporaron los códigos 413 y 415 para adjuntos y la variable `FERRETERIA_ADJUNTOS_DIR`. La suite completa del servidor aprobó 98 pruebas, incluidas las cinco de adjuntos y la validación del directorio privado; [evidencia de compras](compras.md#errores-y-pruebas).
