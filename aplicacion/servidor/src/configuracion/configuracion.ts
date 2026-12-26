@@ -1,6 +1,6 @@
 import 'dotenv/config';
-import { readFileSync } from 'node:fs';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const NOMBRE_BASE_DATOS = 'ferreteria_mya';
@@ -32,6 +32,10 @@ export type ConfiguracionAlmacenamientoAdjuntos = {
   directorio: string;
 };
 
+export type ConfiguracionInterfaz = {
+  directorio: string | null;
+};
+
 export type ConfiguracionServidor = {
   puerto: number;
   host: string;
@@ -41,6 +45,7 @@ export type ConfiguracionServidor = {
   baseDatos: ConfiguracionBaseDatos | null;
   acceso: ConfiguracionAcceso;
   almacenamientoAdjuntos: ConfiguracionAlmacenamientoAdjuntos;
+  interfaz: ConfiguracionInterfaz;
 };
 
 export type ConfiguracionAcceso = {
@@ -104,14 +109,39 @@ function cargarBaseDatos(entorno: NodeJS.ProcessEnv, archivoLocal: string | URL)
   return { host, puerto, usuario, contrasena, limiteConexiones, tiempoConexionMs, tiempoEsperaMs, tiempoConsultaMs, tiempoSocketMs };
 }
 
+function estaDentro(directorio: string, ruta: string): boolean {
+  const relativa = relative(directorio, ruta);
+  return relativa === '' || (!relativa.startsWith(`..${sep}`) && relativa !== '..' && !isAbsolute(relativa));
+}
+
 function cargarAlmacenamientoAdjuntos(entorno: NodeJS.ProcessEnv): ConfiguracionAlmacenamientoAdjuntos {
   const valor = (entorno.FERRETERIA_ADJUNTOS_DIR ?? DIRECTORIO_ADJUNTOS_PREDETERMINADO).trim();
   if (!valor || valor.includes('\0')) throw new Error('Directorio de adjuntos inválido');
   const directorio = isAbsolute(valor) ? resolve(valor) : resolve(RAIZ_SERVIDOR, valor);
-  const relativoInterfaz = relative(CARPETA_PUBLICA_INTERFAZ, directorio);
-  const dentroDeInterfaz = relativoInterfaz === ''
-    || (!relativoInterfaz.startsWith(`..${sep}`) && relativoInterfaz !== '..' && !isAbsolute(relativoInterfaz));
-  if (dentroDeInterfaz) throw new Error('El directorio de adjuntos debe estar fuera de la interfaz pública');
+  if (estaDentro(CARPETA_PUBLICA_INTERFAZ, directorio)) {
+    throw new Error('El directorio de adjuntos debe estar fuera de la interfaz pública');
+  }
+  return { directorio };
+}
+
+function cargarInterfaz(entorno: NodeJS.ProcessEnv): ConfiguracionInterfaz {
+  const valor = entorno.FERRETERIA_INTERFAZ_DIR;
+  if (valor === undefined) return { directorio: null };
+
+  const recortado = valor.trim();
+  if (!recortado || recortado.includes('\0')) throw new Error('Directorio de interfaz inválido');
+
+  const directorio = isAbsolute(recortado) ? resolve(recortado) : resolve(RAIZ_SERVIDOR, recortado);
+  try {
+    if (!statSync(directorio).isDirectory()) throw new Error();
+    const indice = join(directorio, 'index.html');
+    const raizReal = realpathSync(directorio);
+    const indiceReal = realpathSync(indice);
+    if (!statSync(indiceReal).isFile() || !estaDentro(raizReal, indiceReal)) throw new Error();
+  } catch {
+    throw new Error('Directorio de interfaz inválido');
+  }
+
   return { directorio };
 }
 
@@ -147,6 +177,13 @@ export function cargarConfiguracion(
     throw new Error('Configuración de sesiones inválida');
   }
 
+  const interfaz = cargarInterfaz(entorno);
+  const almacenamientoAdjuntos = cargarAlmacenamientoAdjuntos(entorno);
+  if (interfaz.directorio && (estaDentro(interfaz.directorio, almacenamientoAdjuntos.directorio)
+    || estaDentro(almacenamientoAdjuntos.directorio, interfaz.directorio))) {
+    throw new Error('La interfaz pública y el almacenamiento de adjuntos no deben superponerse');
+  }
+
   return {
     puerto,
     host: entorno.HOST_SERVIDOR ?? '127.0.0.1',
@@ -155,6 +192,7 @@ export function cargarConfiguracion(
     commit: (entorno.FERRETERIA_COMMIT ?? '').trim().slice(0, 7),
     baseDatos: cargarBaseDatos(entorno, archivoLocal),
     acceso: { duracionMaximaMinutos, inactividadMinutos, cookieSegura: cookieSegura === 'true' || origen.protocol === 'https:' },
-    almacenamientoAdjuntos: cargarAlmacenamientoAdjuntos(entorno),
+    almacenamientoAdjuntos,
+    interfaz,
   };
 }

@@ -1,6 +1,6 @@
 ﻿# Estructura técnica de la base
 
-Base técnica local del monolito modular. No incluye módulos funcionales del negocio. El puente PHP existente y los archivos protegidos se conservan sin cambios.
+Base técnica local del monolito modular. No incluye módulos funcionales del negocio. La publicación vigente usa React, Fastify y MariaDB; el puente PHP existente y los archivos protegidos se conservan como legado sin cambios. [Infraestructura y despliegue](infraestructura.md).
 
 ## Versiones comprobadas
 
@@ -29,6 +29,18 @@ Las versiones de las dependencias npm quedan fijadas en `package-lock.json`.
 ## Árbol real incorporado
 
 ```text
+despliegue/
+  comun.sh
+  desplegar.sh
+  detener-servidor.sh
+  iniciar-servidor.sh
+  revertir.sh
+  verificar-servidor.sh
+  instalar-envoltorios.sh
+  envoltorios/
+    actualizar-ferreteria.sh
+    iniciar-ferreteria.sh
+    sincronizar-ferreteria.sh
 aplicacion/
   servidor/
     .env.example
@@ -42,6 +54,9 @@ aplicacion/
       configuracion/
         configuracion.ts
         configuracion.test.ts
+      interfaz/
+        archivos-estaticos.ts
+        archivos-estaticos.test.ts
       infraestructura/
         conexion.ts
         decimales.ts
@@ -58,6 +73,7 @@ aplicacion/
           acceso.test.ts
           mariadb-pruebas.ts
         permisos/
+          capacidades.ts
           catalogo.ts
           evaluador.ts
           guardas.ts
@@ -139,11 +155,29 @@ aplicacion/
         operaciones.ts
       modulos/
         acceso/
+          Ingreso.tsx
         usuarios/
+          Usuarios.tsx
         perfiles/
+          Perfiles.tsx
         permisos/
+          PermisosEntidad.tsx
         sucursales/
+          Sucursales.tsx
+          Asignaciones.tsx
         configuraciones/
+          Configuraciones.tsx
+        proveedores/
+          Proveedores.tsx
+        compras/
+          Compras.tsx
+        inventario/
+          Inventario.tsx
+          Existencias.tsx
+          Lotes.tsx
+          Movimientos.tsx
+          Ajustes.tsx
+          Conteos.tsx
       servicios/
         api.ts
       utilidades/
@@ -159,9 +193,11 @@ tsconfig.base.json
 - `tsconfig.base.json`: opciones TypeScript comunes (strict, ES2022).
 - `aplicacion/servidor/src/inicio-servidor.ts`: arranque del proceso Fastify.
 - `aplicacion/servidor/src/servidor.ts` construye Fastify, configura CORS, asigna identificadores y cierra el pool al detenerse.
-- `aplicacion/servidor/src/configuracion/` carga la configuración HTTP y las credenciales privadas de MariaDB, con pruebas de lectura literal y precedencia.
+- `aplicacion/servidor/src/configuracion/` carga la configuración HTTP y las credenciales privadas de MariaDB, con pruebas de lectura literal y precedencia. Valida `FERRETERIA_ADJUNTOS_DIR`, `FERRETERIA_INTERFAZ_DIR` y que ambos directorios no se superpongan.
 - `aplicacion/servidor/src/infraestructura/` contiene el pool y el formato común de errores HTTP.
-- `aplicacion/servidor/src/rutas/ruta-salud.ts` registra la salud general y la comprobación de MariaDB. Las pruebas de integración en `servidor.test.ts` usan `inject` y simulan indisponibilidad con un socket local. [Contrato y pruebas de la API](api.md).
+- `aplicacion/servidor/src/rutas/ruta-salud.ts` registra la salud general con `version` y `commit`, y la comprobación de MariaDB. Las pruebas de integración en `servidor.test.ts` usan `inject` y simulan indisponibilidad con un socket local. [Contrato y pruebas de la API](api.md) · [Versionado y actualización](infraestructura.md#actualizaciones).
+- `aplicacion/servidor/src/interfaz/archivos-estaticos.ts` publica el build de React en el mismo origen que la API cuando `FERRETERIA_INTERFAZ_DIR` está definido: índices sin caché, assets inmutables, respaldo de rutas del cliente y rechazo de escapes, archivos ocultos, enlaces externos y rutas de API. `archivos-estaticos.test.ts` cubre esos casos.
+- `despliegue/` contiene el mecanismo versionado de publicación: `desplegar.sh` exporta el commit con `git archive`, compila en staging, activa releases con enlace simbólico atómico y revierte si falla la verificación; `revertir.sh`, `iniciar-servidor.sh`, `detener-servidor.sh` y `verificar-servidor.sh` operan el runtime `/home/dogo/ferreteria-mya-app` sin tocar MariaDB, adjuntos ni el túnel. `instalar-envoltorios.sh` y `envoltorios/` integran los scripts de `/home/dogo/bin`. [Procedimiento](infraestructura.md#actualizaciones).
 - `aplicacion/servidor/src/modulos/acceso/` implementa el ingreso, la consulta de identidad y el cierre de sesiones individuales. Incluye pruebas contra una instancia local temporal de MariaDB. [Autenticación y sesiones](autenticacion.md).
 - `aplicacion/servidor/src/modulos/permisos/` contiene el catálogo, las guardas Fastify y los cambios transaccionales de concesiones. `aplicacion/servidor/src/servicios/auditoria.ts` registra los eventos de las operaciones autorizadas. [Permisos](permisos.md) y [auditoría](auditoria.md).
 - `aplicacion/servidor/src/modulos/usuarios/` y `modulos/perfiles/` gestionan cuentas, perfiles personalizados y reglas explícitas de permisos. `servicios/administrador-operativo.ts` protege el acceso del último administrador en flujos de cuentas y de sedes. [Usuarios y perfiles](usuarios.md).
@@ -170,6 +206,7 @@ tsconfig.base.json
 - `aplicacion/servidor/src/modulos/compras/` registra recepciones idempotentes con validación de catálogo, conversiones exactas, lotes, movimientos, existencias, conciliación de saldos y auditoría, y administra adjuntos privados con `adjuntos-almacenamiento.ts` (procesamiento `sharp`, clave aleatoria, escritura atómica y verificación de hash) y `adjuntos.ts` (transacción, permisos, auditoría y descarga). `modulos/inventario/` conserva la consulta de lotes y agrega existencias por sucursal, stock mínimo, ajustes trazables, movimientos y conteos iniciales conciliables; `modulos/precios/` administra precios generales y excepciones locales con versión e historial, sugerencias por margen y ajustes masivos con vista previa, idempotencia y concurrencia. `infraestructura/decimales.ts` centraliza la aritmética decimal exacta. [Compras, lotes y adjuntos](compras.md) · [Inventario](inventario.md) · [Precios](precios.md).
 - `aplicacion/interfaz/src/punto-entrada.tsx`: montaje React y carga de estilos.
 - `aplicacion/interfaz/src/Aplicacion.tsx` monta la interfaz de administración y mantiene el contexto de sesión. [Interfaz administrativa](interfaz.md).
+- `aplicacion/interfaz/src/modulos/` reúne las pantallas de acceso, usuarios, perfiles, permisos, sucursales, configuraciones, proveedores, compras e inventario. `servicios/api.ts` centraliza las solicitudes y la consulta de salud que muestra versión y commit en la barra lateral. [Interfaz administrativa](interfaz.md).
 - `aplicacion/interfaz/src/componentes/ui/tarjeta.tsx`: componente base estilo shadcn/ui.
 - `aplicacion/interfaz/src/utilidades/utilidades.ts`: utilitario `combinarClases` (`clsx` + `tailwind-merge`).
 - `aplicacion/interfaz/src/Aplicacion.prueba.tsx` verifica acceso inicial, controles de lista y el tratamiento de errores HTTP.
@@ -177,7 +214,8 @@ tsconfig.base.json
 
 ## Configuración local (sin secretos)
 
-- Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` si se necesita cambiar valores. Variables: `PUERTO_SERVIDOR` (predeterminado `3001`), `HOST_SERVIDOR` (`127.0.0.1`), `ORIGEN_INTERFAZ` (`http://127.0.0.1:5173`) y `FERRETERIA_ADJUNTOS_DIR` (`almacenamiento-privado/adjuntos-compra`, fuera de la interfaz y excluido por Git).
+- Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` si se necesita cambiar valores. Variables: `PUERTO_SERVIDOR` (predeterminado `3001`), `HOST_SERVIDOR` (`127.0.0.1`), `ORIGEN_INTERFAZ` (`http://127.0.0.1:5173`), `FERRETERIA_ADJUNTOS_DIR` (`almacenamiento-privado/adjuntos-compra`, fuera de la interfaz y excluido por Git) y `FERRETERIA_INTERFAZ_DIR` (sin definir en desarrollo; ruta al build para publicar React desde Fastify).
+- Despliegue: `despliegue/desplegar.sh` publica desde Fastify y exporta `FERRETERIA_VERSION` y `FERRETERIA_COMMIT` desde los metadatos del release. El commit no se deduce de Git en tiempo de ejecución. [Configuración de la API](api.md#conexión-y-configuración) · [Actualización segura](infraestructura.md#actualizaciones).
 - Interfaz: `aplicacion/interfaz/.env.example` incluye `VITE_NOMBRE_APLICACION` como ejemplo; no es obligatoria para arrancar.
 - La comprobación de MariaDB carga el `.env.local` privado de la raíz. El ejemplo del workspace documenta los ajustes del pool. [Configuración de la API](api.md#conexión-y-configuración).
 
@@ -202,6 +240,8 @@ El 17/12/2026 se verificó la API de administración en MariaDB 10.4.32 local ai
 
 El 21/12/2026 se incorporaron la API de compras, la consulta de lotes, la API de inventario, la API de precios y los adjuntos privados de compra. `npm run compilar:servidor` compiló sin errores y `npm run pruebas:servidor` aprobó las 98 pruebas del servidor en MariaDB 10.4.32 aislada, incluidas las cinco de recepción, idempotencia, concurrencia, aislamiento por sede y reversión ante fallo de auditoría, las cinco de adjuntos, la validación de su directorio, las seis de existencias, mínimos, ajustes y conteos iniciales, y las tres de precios, sugerencias y ajustes masivos. [Evidencia de compras y adjuntos](compras.md#errores-y-pruebas) · [Evidencia de inventario](inventario.md#errores-y-pruebas) · [Evidencia de precios](precios.md#pruebas).
 
+El 25/12/2026 se incorporó la publicación de la interfaz compilada desde Fastify y el mecanismo versionado en `despliegue/`. `npm run compilar:servidor` compiló sin errores, 43 pruebas focalizadas de configuración, archivos estáticos y salud aprobaron, `bash -n` validó la sintaxis de todos los scripts y el arranque, la verificación y la parada se probaron en un runtime temporal con un release simulado. [Publicación estática](api.md#interfaz-compilada-en-el-mismo-origen) · [Despliegue](infraestructura.md#actualizaciones).
+
 ## Compatibilidad y auditoría de Vitest
 
 - El proyecto mantiene `engines.node: ">=20.19.0"`. Vitest 4.1.12 declara Node.js 20, 22 o 24 en adelante y admite Vite 6. `npm ls` confirmó que los dos workspaces comparten Vitest 4.1.12 y Vite 6.4.6. La ejecución se verificó en Node.js 24.12.0 LTS. [Vitest 4.1.12](https://github.com/vitest-dev/vitest/releases/tag/v4.1.12).
@@ -209,5 +249,5 @@ El 21/12/2026 se incorporaron la API de compras, la consulta de lotes, la API de
 
 ## Límites
 
-- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, adjuntos privados de compra, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos. La interfaz cubre la administración y quedan pendientes las pantallas y los módulos de productos, inventario, precios, ventas y cajas.
+- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, adjuntos privados de compra, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos. La interfaz cubre administración, proveedores, compras e inventario; quedan pendientes las pantallas de productos, precios, ventas y cajas. El puente PHP se conserva como legado y no integra la publicación vigente.
 - La API de administración requiere la migración 005 y la de proveedores, compras, inventario y precios requiere además la 006. [Esquema y actualización incremental](base_datos.md#actualización-incremental).

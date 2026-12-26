@@ -53,16 +53,36 @@
     {
       "id": "infra/despliegue",
       "alcance": "sistema",
-      "scope": ["documentacion/sistema/infraestructura.md", "servidor-router.php", "api/health.php"],
-      "keywords": ["servicio", "despliegue", "deploy", "arranque", "reboot", "cron", "8082", "health", "healthcheck", "router", "logs", "pid"],
-      "entra_con": ["documentacion/sistema/infraestructura.md"]
+      "scope": [
+        "documentacion/sistema/infraestructura.md",
+        "documentacion/sistema/api.md",
+        "despliegue/**",
+        "aplicacion/servidor/src/servidor.ts",
+        "aplicacion/servidor/src/interfaz/**",
+        "aplicacion/servidor/src/inicio-servidor.ts",
+        "aplicacion/servidor/src/configuracion/configuracion.ts",
+        "aplicacion/servidor/.env.example",
+        "README.md"
+      ],
+      "keywords": ["servicio", "despliegue", "deploy", "arranque", "produccion", "online", "node", "npm", "fastify", "react", "static", "estaticos", "assets", "spa", "fallback", "interfaz", "ferreteria_interfaz_dir", "release", "releases", "symlink", "enlace", "rollback", "revertir", "cloudflare", "tunel", "reboot", "cron", "8082", "health", "healthcheck", "logs", "pid", "origen", "variables"],
+      "entra_con": ["documentacion/sistema/infraestructura.md", "documentacion/sistema/api.md", "aplicacion/servidor/.env.example"]
     },
     {
       "id": "flujo/actualizacion",
       "alcance": "sistema",
-      "scope": ["VERSION", "documentacion/sistema/infraestructura.md", "aplicacion/servidor/src/rutas/ruta-salud.ts"],
-      "keywords": ["push", "pushear", "merge", "rama", "branch", "main", "dogo", "actualizar", "version", "commit", "backup", "fetch", "script"],
-      "entra_con": ["documentacion/sistema/infraestructura.md", "VERSION"]
+      "scope": [
+        "VERSION",
+        "despliegue/**",
+        "documentacion/sistema/infraestructura.md",
+        "documentacion/sistema/api.md",
+        "aplicacion/servidor/src/configuracion/configuracion.ts",
+        "aplicacion/servidor/src/interfaz/archivos-estaticos.ts",
+        "aplicacion/servidor/src/rutas/ruta-salud.ts",
+        "package.json",
+        "package-lock.json"
+      ],
+      "keywords": ["push", "pushear", "merge", "rama", "branch", "main", "dogo", "actualizar", "actualizacion", "desplegar", "version", "commit", "ferreteria_version", "ferreteria_commit", "ferreteria_interfaz_dir", "backup", "fetch", "script", "rollback", "revertir", "release", "releases", "migraciones", "compilar", "npm ci"],
+      "entra_con": ["documentacion/sistema/infraestructura.md", "VERSION", "aplicacion/servidor/src/configuracion/configuracion.ts", "aplicacion/servidor/src/rutas/ruta-salud.ts"]
     },
     {
       "id": "reglas/transversales",

@@ -43,7 +43,7 @@ Las reglas de trabajo y el plan de entregas guían el desarrollo. Registrar cada
 
 ## Base técnica local (Node.js + Fastify + React)
 
-El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, sucursales y configuración. La API incorpora proveedores, compras idempotentes con lotes, adjuntos privados opcionales para compras, existencias por sucursal, stock mínimo, ajustes trazables, conteos iniciales conciliables, precios generales y locales, historial, sugerencias por margen y ajustes masivos con vista previa; las pantallas de productos, compras, inventario, precios y ventas quedan pendientes. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md) · [Compras, lotes y adjuntos](documentacion/sistema/compras.md) · [Inventario y conteos](documentacion/sistema/inventario.md) · [Precios y ajustes masivos](documentacion/sistema/precios.md).
+El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, permisos, sucursales, configuración, proveedores e historial de ingresos, compras con adjuntos privados e inventario con existencias, lotes, movimientos, stock mínimo, ajustes y conteos iniciales. La API incorpora además precios generales y locales, historial, sugerencias por margen y ajustes masivos con vista previa; las pantallas de productos, precios, ventas y cajas quedan pendientes. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md) · [Compras, lotes y adjuntos](documentacion/sistema/compras.md) · [Inventario y conteos](documentacion/sistema/inventario.md) · [Precios y ajustes masivos](documentacion/sistema/precios.md).
 
 ### Requisitos
 
@@ -60,7 +60,7 @@ npm install
 
 ### Configuración local
 
-- Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` solo si se necesita cambiar puerto, host, origen o almacenamiento. Valores predeterminados: `PUERTO_SERVIDOR=3001`, `HOST_SERVIDOR=127.0.0.1`, `ORIGEN_INTERFAZ=http://127.0.0.1:5173`, `FERRETERIA_ADJUNTOS_DIR=almacenamiento-privado/adjuntos-compra`. El directorio de adjuntos queda fuera de `aplicacion/interfaz`, excluido por Git y debe incluirse en el respaldo junto con MariaDB.
+- Servidor: copiar `aplicacion/servidor/.env.example` como `aplicacion/servidor/.env` solo si se necesita cambiar puerto, host, origen o almacenamiento. Valores predeterminados: `PUERTO_SERVIDOR=3001`, `HOST_SERVIDOR=127.0.0.1`, `ORIGEN_INTERFAZ=http://127.0.0.1:5173`, `FERRETERIA_ADJUNTOS_DIR=almacenamiento-privado/adjuntos-compra` y `FERRETERIA_INTERFAZ_DIR` sin definir (ruta opcional al build de React para que Fastify lo publique en el mismo origen). El directorio de adjuntos queda fuera de `aplicacion/interfaz`, excluido por Git y debe incluirse en el respaldo junto con MariaDB.
 - Interfaz: `aplicacion/interfaz/.env.example` muestra el ajuste opcional `VITE_API_ORIGEN`. Los valores predeterminados usan la API local en desarrollo y el mismo origen en producción.
 - La comprobación de MariaDB usa el `.env.local` privado de la raíz y requiere el túnel autorizado. La salud general de Fastify está disponible con la configuración HTTP predeterminada. [API base](documentacion/sistema/api.md).
 
@@ -94,14 +94,21 @@ npm.cmd run pruebas:extremo-a-extremo
 
 El script combinado `npm run desarrollo` levanta backend y frontend a la vez en Windows (usa concurrently) y se detiene con Ctrl+C.
 
-Detalle de estructura y versiones: [documentacion/sistema/estructura.md](documentacion/sistema/estructura.md).
+### Despliegue en el servidor
 
-## Comprobar el puente PHP existente
-
-Usar las credenciales autorizadas y la [configuración privada local](documentacion/sistema/infraestructura.md#mariadb-y-acceso-de-desarrolladores). Desde la raíz, con PHP y PDO MySQL disponibles:
+El mecanismo versionado está en `despliegue/`. Publica el build de React desde Fastify con `FERRETERIA_INTERFAZ_DIR`, usa releases con activación atómica, verifica salud, versión, commit, MariaDB, índice y assets, y conserva la versión anterior para revertir sin tocar la base ni los adjuntos:
 
 ```sh
-php -S 127.0.0.1:8082 servidor-router.php
+bash despliegue/desplegar.sh
+bash despliegue/revertir.sh
 ```
 
-Abrir `http://127.0.0.1:8082/`. `/api/health.php` comprueba MariaDB y `/VERSION` muestra la revisión desplegada. En el servidor usar el arranque existente. El puente se conserva hasta aprobar y verificar su transición.
+La primera adopción, los envoltorios de `/home/dogo/bin` y las comprobaciones públicas están en [infraestructura y actualizaciones](documentacion/sistema/infraestructura.md#actualizaciones).
+
+Detalle de estructura y versiones: [documentacion/sistema/estructura.md](documentacion/sistema/estructura.md).
+
+## Puente PHP legado
+
+El puente PHP existente (`index.php`, `servidor-router.php`, `api/health.php` e `infraestructura/conexion_base.php`) se conserva como legado y no forma parte de la publicación React/Fastify actual. No usar su arranque histórico para desplegar ni actualizar la aplicación; `/api/health.php` respondió HTTP 404 en la URL pública.
+
+La API vigente se comprueba en `/api/v1/salud` y `/api/v1/salud/base-datos`. El procedimiento de actualización, la configuración privada, el túnel y las verificaciones están en [infraestructura y actualizaciones](documentacion/sistema/infraestructura.md#actualizaciones).

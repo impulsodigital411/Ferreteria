@@ -1,14 +1,16 @@
 # API base
 
-Fastify sirve la API desde `aplicacion/servidor/src/`. El arranque local responde en `http://127.0.0.1:3001` con los valores predeterminados.
+Fastify sirve la API desde `aplicacion/servidor/src/`. El arranque local responde en `http://127.0.0.1:3001` con los valores predeterminados. Cuando `FERRETERIA_INTERFAZ_DIR` apunta a un build de Vite válido, el mismo proceso publica también la interfaz en su propio origen y puerto.
 
 ## Rutas de salud
 
 | Ruta | Respuesta |
 |---|---|
-| `GET /api/salud` | HTTP 200 con `ok`, `servicio` y `timestamp` en UTC. Conserva el contrato existente. |
+| `GET /api/salud` | HTTP 200 con `ok`, `servicio`, `version`, `commit` y `timestamp` en UTC. Conserva la ruta de salud existente. |
 | `GET /api/v1/salud` | HTTP 200 con el mismo cuerpo. Informa la disponibilidad del proceso HTTP. |
 | `GET /api/v1/salud/base-datos` | HTTP 200 con los mismos campos y `dependencia: "base-datos"` si la consulta confirma el esquema esperado. HTTP 503 cuando falta configuración válida o falla la comprobación de MariaDB. Incluye `Cache-Control: no-store`. |
+
+`version` y `commit` permiten comprobar qué revisión está ejecutando el proceso. La interfaz consume `GET /api/salud` y muestra ambos valores en la barra lateral. [Configuración del versionado](infraestructura.md#actualizaciones).
 
 El servidor genera un UUID por solicitud y lo devuelve en `X-Request-ID`. Los errores incluyen `ok: false`, `codigo`, `error` e `idSolicitud`. Las respuestas y los registros de solicitudes omiten los parámetros SQL, las credenciales, el cuerpo de la solicitud y la URL recibida.
 
@@ -50,9 +52,21 @@ Las rutas requieren la cabecera `X-Proteccion-CSRF`. Las operaciones POST verifi
 
 Estas operaciones requieren cookie de sesión y `X-Proteccion-CSRF: 1`. Las escrituras verifican el origen configurado. El navegador puede usar `PATCH`, `PUT` y `DELETE` desde ese origen, leer la cabecera `Location` de las altas y enviar `Idempotency-Key` en compras, ajustes de inventario, conteos y confirmaciones de ajustes de precios. Las rutas declaran su alcance en el motor de permisos y devuelven `Cache-Control: no-store`. La API de administración requiere el esquema actualizado hasta el [incremento 005](base_datos.md#actualización-incremental); proveedores, compras, inventario y precios requieren hasta el [incremento 006](base_datos.md#actualización-incremental).
 
+## Interfaz compilada en el mismo origen
+
+`FERRETERIA_INTERFAZ_DIR` es opcional. Sin definirla, Fastify solo atiende `/api` y `/api/v1` y el desarrollo local usa Vite por separado. Si se define, la configuración valida que sea un directorio existente con `index.html` cuyo destino real permanezca dentro del directorio; las rutas relativas se resuelven desde `aplicacion/servidor/` y el despliegue usa una ruta absoluta al build activo.
+
+- `GET` y `HEAD` publican los archivos del build. `/` e `/index.html` responden con `Cache-Control: no-store`; los archivos bajo `/assets/` usan `Cache-Control: public, max-age=31536000, immutable`; el resto se revalida con `no-cache`.
+- Las rutas de navegación sin extensión que no corresponden a un archivo devuelven `index.html` para el enrutamiento del cliente.
+- `/api` y `/api/*` nunca caen en el respaldo de la interfaz: mantienen los errores JSON de la API. Un asset ausente también devuelve HTTP 404 JSON.
+- Se rechazan segmentos ocultos o con `..`, caracteres nulos, barras invertidas, rutas con dos puntos y enlaces simbólicos que salgan del directorio raíz. No se listan directorios.
+- La interfaz debe usar el mismo origen de la API en producción; `VITE_API_ORIGEN` solo es necesario para un origen explícito autorizado. [Configuración del despliegue](infraestructura.md#actualizaciones).
+
 ## Conexión y configuración
 
 `configuracion/configuracion.ts` lee el `.env.local` privado de la raíz mediante una ruta relativa al módulo, válida también después de compilar. Reconoce `FERRETERIA_DB_HOST`, `FERRETERIA_DB_PORT`, `FERRETERIA_DB_NAME`, `FERRETERIA_DB_USER` y `FERRETERIA_DB_PASS`. Conserva el valor literal de la contraseña. Si el proceso ya define el usuario o la contraseña, la configuración de MariaDB se toma exclusivamente del entorno. El puerto predeterminado es `3307` para el archivo local y `3306` para el entorno. Usar una cuenta autorizada para `ferreteria_mya` y el túnel local documentado. [Acceso a MariaDB](infraestructura.md#mariadb-y-acceso-de-desarrolladores).
+
+La versión del proceso se toma de `FERRETERIA_VERSION`; si falta, se lee `VERSION` y se usa `0.0.00` como último respaldo. El commit se toma solo de `FERRETERIA_COMMIT` y se recorta a sus primeros 7 caracteres; sin esa variable queda vacío. El mecanismo de arranque debe exportar ambos valores desde la revisión compilada y desplegada. No se deduce el commit desde Git en tiempo de ejecución. [Versionado y actualización segura](infraestructura.md#actualizaciones).
 
 Los ajustes del pool se pueden exportar al proceso o definir en el `.env` del workspace del servidor. El archivo `aplicacion/servidor/.env.example` incluye los valores de referencia.
 
@@ -66,13 +80,14 @@ Los ajustes del pool se pueden exportar al proceso o definir en el `.env` del wo
 
 | Variable | Valor predeterminado | Aplicación |
 |---|---:|---|
-| `FERRETERIA_ADJUNTOS_DIR` | `almacenamiento-privado/adjuntos-compra` | Directorio privado y persistente de adjuntos. Las rutas relativas se resuelven desde `aplicacion/servidor/`; se rechazan valores vacíos, con NUL o dentro de `aplicacion/interfaz`. |
+| `FERRETERIA_ADJUNTOS_DIR` | `almacenamiento-privado/adjuntos-compra` | Directorio privado y persistente de adjuntos. Las rutas relativas se resuelven desde `aplicacion/servidor/`; se rechazan valores vacíos, con NUL, dentro de `aplicacion/interfaz` o superpuestos con la interfaz estática. |
+| `FERRETERIA_INTERFAZ_DIR` | sin definir | Directorio del build de la interfaz (`aplicacion/interfaz/dist` en producción). Sin definir, Fastify no publica archivos estáticos. Se valida al arrancar que el directorio y su `index.html` existan y sean seguros. |
 
-`configuracion/configuracion.ts` valida el directorio de adjuntos al arrancar. El valor predeterminado queda fuera de la carpeta pública y está excluido por `.gitignore`; no se sirve como archivo estático. El respaldo debe incluir la base y ese directorio de forma coordinada. [Detalle de adjuntos](compras.md#adjuntos-privados-de-compra).
+`configuracion/configuracion.ts` valida el directorio de adjuntos y la interfaz estática al arrancar. El valor predeterminado de adjuntos queda fuera de la carpeta pública y está excluido por `.gitignore`; tampoco se sirve como archivo estático. El respaldo debe incluir la base y ese directorio de forma coordinada; en producción el despliegue exige un `FERRETERIA_ADJUNTOS_DIR` absoluto, existente y fuera de `releases`. [Detalle de adjuntos](compras.md#adjuntos-privados-de-compra).
 
 `infraestructura/conexion.ts` crea un pool por instancia HTTP con el conector oficial `mariadb` 3.5.5. El pool abre conexiones bajo demanda, ejecuta las consultas con marcadores `?` y devuelve cada conexión al finalizar. Fastify cierra el pool al detenerse mediante `SIGINT`, `SIGTERM` o un cierre programático. La comprobación de base usa un `SELECT` parametrizado que valida la base seleccionada. [API de promesas del conector MariaDB](https://mariadb.com/docs/connectors/mariadb-connector-nodejs/connector-nodejs-promise-api).
 
-`servidor.ts` registra CORS, los identificadores y el ciclo de vida. `rutas/ruta-salud.ts` define las tres comprobaciones. `infraestructura/errores-http.ts` da formato a los errores de Fastify y de las rutas.
+`servidor.ts` registra CORS, los identificadores y el ciclo de vida. `rutas/ruta-salud.ts` define las tres comprobaciones. `interfaz/archivos-estaticos.ts` registra el servidor de la interfaz compilada y el respaldo de rutas cuando `FERRETERIA_INTERFAZ_DIR` está definido. `infraestructura/errores-http.ts` da formato a los errores de Fastify y de las rutas.
 
 ## Comprobación local
 
@@ -95,3 +110,5 @@ curl -i http://127.0.0.1:3001/api/v1/salud/base-datos
 | Indisponibilidad aislada | Un socket local aceptó la conexión TCP sin iniciar el protocolo MariaDB. La comprobación de base devolvió 503 y `/api/v1/salud` respondió 200. El cierre programático completó la liberación del pool. |
 
 El 21/12/2026 se incorporaron los códigos 413 y 415 para adjuntos y la variable `FERRETERIA_ADJUNTOS_DIR`. La suite completa del servidor aprobó 98 pruebas, incluidas las cinco de adjuntos y la validación del directorio privado; [evidencia de compras](compras.md#errores-y-pruebas).
+
+El 25/12/2026 se incorporó la publicación de la interfaz compilada mediante `FERRETERIA_INTERFAZ_DIR`. `npm run compilar:servidor` compiló sin errores y 43 pruebas focalizadas aprobaron la configuración y la publicación estática: índice y assets con caché diferenciada, `HEAD`, respaldo de rutas, 404 JSON para API y assets ausentes, rechazo de rutas ocultas o de escape y enlaces simbólicos externos. Se usaron directorios temporales aislados, sin modificar MariaDB. [Diseño y procedimiento de despliegue](infraestructura.md#actualizaciones).

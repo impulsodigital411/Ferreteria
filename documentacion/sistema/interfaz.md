@@ -29,7 +29,7 @@ La API de productos aún no está integrada. Las recepciones, los conteos y los 
 
 Los adjuntos se cargan como contenido binario con su tipo declarado y se previsualizan con URLs temporales creadas en memoria y revocadas al desmontar el detalle. El historial de ingresos de proveedores oculta los importes cuando la API los omite por falta de permiso de costos; las pantallas de compras, lotes y conteos aplican la misma regla según los campos presentes en cada respuesta.
 
-En desarrollo, Vite usa `http://127.0.0.1:5173` y el cliente llama a Fastify en `http://127.0.0.1:3001`. El build de producción usa el origen de la interfaz para `/api/v1`. `VITE_API_ORIGEN` permite indicar de forma explícita un origen de API autorizado. Debe coincidir el origen real de la interfaz con el `ORIGEN_INTERFAZ` de Fastify. La aplicación espera una cuenta activa con al menos una asignación vigente y el esquema hasta la [migración 006](base_datos.md#actualización-incremental). [Configuración de la API](api.md#conexión-y-configuración).
+En desarrollo, Vite usa `http://127.0.0.1:5173` y el cliente llama a Fastify en `http://127.0.0.1:3001`. El build de producción usa el origen de la interfaz para `/api/v1`; Fastify publica ese build cuando `FERRETERIA_INTERFAZ_DIR` apunta a `aplicacion/interfaz/dist`. `VITE_API_ORIGEN` permite indicar de forma explícita un origen de API autorizado. Debe coincidir el origen real de la interfaz con el `ORIGEN_INTERFAZ` de Fastify. La aplicación espera una cuenta activa con al menos una asignación vigente y el esquema hasta la [migración 006](base_datos.md#actualización-incremental). [Configuración de la API](api.md#conexión-y-configuración).
 
 ## Pruebas y capturas
 
