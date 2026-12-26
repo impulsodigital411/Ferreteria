@@ -10,19 +10,30 @@ La interfaz vive en `aplicacion/interfaz/src/` y usa React, TypeScript, Vite, Ta
 | `modulos/acceso/` | Ingreso, selección de sede cuando hay varias asignaciones y presentación de errores de autenticación. |
 | `modulos/usuarios/`, `modulos/perfiles/` y `modulos/permisos/` | Buscar, filtrar y paginar cuentas y perfiles. Crear, editar, desactivar o reactivar, y gestionar reglas explícitas de permiso. |
 | `modulos/sucursales/` | Administrar sedes y gestionar las asignaciones de usuarios según el alcance autorizado. |
+| `modulos/proveedores/` | Buscar, filtrar y paginar proveedores; crear, editar, desactivar y reactivar; y consultar el historial de ingresos por fechas de la sucursal activa. |
+| `modulos/compras/` | Consultar y paginar compras por proveedor y fechas, registrar recepciones idempotentes con líneas dinámicas, ver el detalle y sus lotes, y consultar, cargar y previsualizar adjuntos privados. |
+| `modulos/inventario/` | Consultar existencias, lotes y movimientos; configurar mínimos; registrar ajustes trazables; y crear, consultar y conciliar conteos iniciales. |
 | `modulos/configuraciones/` | Consultar y editar el valor general y el de la sede activa. Ante un 409 obliga a recargar la versión antes de guardar de nuevo. |
 | `componentes/controles.tsx` y `ganchos/operaciones.ts` | Reutilizar tablas, paginación, búsqueda, campos, diálogos, confirmaciones, notificaciones y solicitudes cancelables. |
-| `servicios/api.ts` | Enviar solicitudes JSON a la API, incluir la cookie y la cabecera de protección CSRF, y normalizar estados de error. |
+| `servicios/api.ts` y `utilidades/utilidades.ts` | Enviar solicitudes JSON, binarias y descargas con cookie y protección CSRF, normalizar estados de error y proveer claves idempotentes, fechas y tamaños de archivo. |
 
 ## Sesión, alcance y configuración local
 
 El navegador conserva la cookie HttpOnly y la aplicación mantiene en memoria el contexto de la sesión. Al abrir o volver a la aplicación consulta `GET /api/v1/acceso/contexto`. Un 401 vuelve al ingreso y un 403 actualiza las capacidades que guían el menú. Las llamadas envían `credentials: include` y `X-Proteccion-CSRF: 1`. La API vuelve a autorizar cada operación. [Autenticación](autenticacion.md#contrato-http) y [capacidades](permisos.md#capacidades-para-navegación).
 
-En desarrollo, Vite usa `http://127.0.0.1:5173` y el cliente llama a Fastify en `http://127.0.0.1:3001`. El build de producción usa el origen de la interfaz para `/api/v1`. `VITE_API_ORIGEN` permite indicar de forma explícita un origen de API autorizado. Debe coincidir el origen real de la interfaz con el `ORIGEN_INTERFAZ` de Fastify. La aplicación espera una cuenta activa con al menos una asignación vigente y el esquema hasta la [migración 005](base_datos.md#actualización-incremental). [Configuración de la API](api.md#conexión-y-configuración).
+### Capacidades de los módulos y dependencia pendiente
+
+`GET /api/v1/acceso/contexto` expone `proveedores`, `compras`, `comprasRegistrar`, `comprasAdjuntos`, `inventario`, `inventarioAjustar` e `inventarioOtrasSucursales`. El menú, las rutas directas y las acciones se muestran según esas capacidades; una ruta sin autorización presenta “Acceso restringido” y la API revalida cada solicitud. `comprasAdjuntos` exige `compras.consultar_adjuntos` y `auditoria.consultar_avanzada` en la sucursal activa. Al cambiar de sede se refresca el contexto y se recalculan las capacidades.
+
+La API de productos aún no está integrada. Las recepciones, los conteos y los ajustes solicitan IDs numéricos de variante, presentación y lote; las pantallas muestran avisos de esta limitación y no inventan búsqueda por nombre ni descripciones de producto. La consulta de existencias de otra sucursal es de solo lectura para mínimos: la edición siempre se aplica sobre la sucursal activa.
+
+Los adjuntos se cargan como contenido binario con su tipo declarado y se previsualizan con URLs temporales creadas en memoria y revocadas al desmontar el detalle. El historial de ingresos de proveedores oculta los importes cuando la API los omite por falta de permiso de costos; las pantallas de compras, lotes y conteos aplican la misma regla según los campos presentes en cada respuesta.
+
+En desarrollo, Vite usa `http://127.0.0.1:5173` y el cliente llama a Fastify en `http://127.0.0.1:3001`. El build de producción usa el origen de la interfaz para `/api/v1`. `VITE_API_ORIGEN` permite indicar de forma explícita un origen de API autorizado. Debe coincidir el origen real de la interfaz con el `ORIGEN_INTERFAZ` de Fastify. La aplicación espera una cuenta activa con al menos una asignación vigente y el esquema hasta la [migración 006](base_datos.md#actualización-incremental). [Configuración de la API](api.md#conexión-y-configuración).
 
 ## Pruebas y capturas
 
-La compilación de ambos workspaces y las suites de Vitest aprobaron con 70 pruebas del servidor y 3 de interfaz. Playwright aprobó 5 recorridos en Chromium con Fastify real y MariaDB 10.4.32 temporal. Se verificaron el ingreso con elección de sede, la cookie y expiración, la paginación, los cambios de cuentas y perfiles, las asignaciones, el cambio de sede en celular, la navegación por permisos y el conflicto HTTP 409 entre dos pestañas.
+El 25/12/2026 `npm run compilar` de la interfaz y `npm run compilar:servidor` compilaron sin errores, Vitest aprobó 4 pruebas y Playwright aprobó 9 recorridos en Chromium con Fastify real y MariaDB 10.4.32 aislada. Además del ingreso con elección de sede, la cookie y expiración, la paginación, los cambios de cuentas y perfiles, las asignaciones, el cambio de sede en celular, la navegación por permisos, el conflicto HTTP 409 entre dos pestañas y el recorrido completo de proveedores, compras con adjunto privado, historial de ingresos, mínimos, lotes, ajustes, movimientos, conteos iniciales y conciliación con stock actualizado, se verificaron capacidades limitadas de proveedores, compras e inventario, el ocultamiento de acciones, costos y adjuntos no autorizados, las respuestas 403 de la API, las rutas directas restringidas y el cambio de sucursal con contexto actualizado. La prueba focalizada de permisos del servidor aprobó 13 pruebas. La evidencia previa del servidor consta en las pruebas de cada módulo.
 
 Para reproducir la integración, usar una instalación MariaDB 10.4 compatible con la utilidad de XAMPP y Chromium de Playwright. La suite levanta Vite y Fastify en los puertos locales habituales y crea una instancia temporal con datos ficticios y el esquema consolidado. El proceso retira esa instancia al terminar.
 

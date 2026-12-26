@@ -5,7 +5,9 @@ export type Cuenta = { id: string; nombreUsuario: string; nombre: string };
 export type Sucursal = Identidad & { activa: boolean; creadaEn: string };
 export type Capacidades = Record<
   'usuarios' | 'perfiles' | 'permisos' | 'sucursales' | 'sucursalActiva' | 'asignaciones'
-  | 'configuracionGeneral' | 'configuracionSucursal', boolean
+  | 'configuracionGeneral' | 'configuracionSucursal'
+  | 'proveedores' | 'compras' | 'comprasRegistrar' | 'comprasAdjuntos'
+  | 'inventario' | 'inventarioAjustar' | 'inventarioOtrasSucursales', boolean
 >;
 export type Contexto = {
   usuario: Cuenta;
@@ -23,6 +25,8 @@ export type Salud = {
 };
 
 const mensajes: Record<number, string> = {
+  413: 'El archivo supera el tamaño máximo permitido de 10 MiB.',
+  415: 'El formato del archivo no está admitido. Usá JPEG, PNG o WebP.',
   400: 'Revisá los datos ingresados.',
   401: 'La sesión terminó. Volvé a ingresar.',
   403: 'No tenés permiso para realizar esta operación.',
@@ -41,6 +45,8 @@ export class ErrorApi extends Error {
 type Opciones = {
   metodo?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   datos?: unknown;
+  cuerpo?: BodyInit;
+  cabeceras?: Record<string, string>;
   signal?: AbortSignal;
   acceso?: boolean;
 };
@@ -48,21 +54,40 @@ type Opciones = {
 export type ClienteApi = <Resultado>(ruta: string, opciones?: Opciones) => Promise<Resultado>;
 
 export const solicitar: ClienteApi = async <Resultado>(ruta: string, opciones: Opciones = {}) => {
-  const { metodo = 'GET', datos, signal, acceso = false } = opciones;
+  const { metodo = 'GET', datos, cuerpo, cabeceras, signal, acceso = false } = opciones;
   const respuesta = await fetch(origen + '/api/v1' + ruta, {
     method: metodo, credentials: 'include', signal, cache: 'no-store',
-    headers: { 'X-Proteccion-CSRF': '1', ...(datos !== undefined ? { 'Content-Type': 'application/json' } : {}) },
-    body: datos === undefined ? undefined : JSON.stringify(datos),
+    headers: {
+      'X-Proteccion-CSRF': '1',
+      ...(datos !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...cabeceras,
+    },
+    body: cuerpo ?? (datos === undefined ? undefined : JSON.stringify(datos)),
   });
   if (!respuesta.ok) {
-    const cuerpo = await respuesta.json().catch(() => undefined);
+    const detalle = await respuesta.json().catch(() => undefined);
     if (!acceso && (respuesta.status === 401 || respuesta.status === 403)) {
       window.dispatchEvent(new CustomEvent('acceso-administrativo', { detail: respuesta.status }));
     }
-    throw new ErrorApi(respuesta.status, cuerpo);
+    throw new ErrorApi(respuesta.status, detalle);
   }
   return (respuesta.status === 204 ? undefined : await respuesta.json()) as Resultado;
 };
+
+export async function descargarArchivo(ruta: string, signal?: AbortSignal) {
+  const respuesta = await fetch(origen + '/api/v1' + ruta, {
+    method: 'GET', credentials: 'include', signal, cache: 'no-store',
+    headers: { 'X-Proteccion-CSRF': '1' },
+  });
+  if (!respuesta.ok) {
+    const detalle = await respuesta.json().catch(() => undefined);
+    if (respuesta.status === 401 || respuesta.status === 403) {
+      window.dispatchEvent(new CustomEvent('acceso-administrativo', { detail: respuesta.status }));
+    }
+    throw new ErrorApi(respuesta.status, detalle);
+  }
+  return respuesta.blob();
+}
 
 export function mensajeError(error: unknown, conflicto?: string) {
   if (error instanceof ErrorApi) return error.estado === 409 && conflicto ? conflicto : error.message;
@@ -77,4 +102,62 @@ export type Permiso = { clave: string; alcance: string; descripcion: string };
 export type Regla = { permiso: string; efecto: Efecto };
 export type Asignacion = {
   usuarioId: string; nombreUsuario: string; vigente: boolean; asignadaEn: string; revocadaEn: string | null;
+};
+
+export type Proveedor = {
+  id: string; nombre: string; identificadorComercial: string | null; contacto: string | null; activo: boolean;
+};
+export type OrigenIngreso = 'compra' | 'carga_inicial';
+export type Ingreso = {
+  id: string; sucursalId: string; origen: OrigenIngreso; referencia: string | null;
+  recibidaEn: string; registradaEn: string; usuario: { id: string; nombre: string };
+  cantidadLineas: number; importeTotal?: string;
+};
+export type ResumenCompra = {
+  id: string; sucursalId: string; origen: OrigenIngreso; referencia: string | null;
+  recibidaEn: string; registradaEn: string; proveedor: { id: string; nombre: string };
+  usuario: { id: string; nombre: string }; cantidadLineas: number; importeTotal?: string;
+};
+export type LoteCompra = {
+  id: string; codigo: string; referenciaProveedor: string | null; ubicacion: string | null;
+  cantidadInicial: string; saldo: string;
+};
+export type DetalleCompra = {
+  id: string; varianteId: string; presentacionId: string; escala: number; factor: string;
+  cantidadPresentacion: string; cantidadBase: string; importe?: string; costoUnitarioBase?: string;
+  lotes: LoteCompra[];
+};
+export type Compra = Omit<ResumenCompra, 'cantidadLineas'> & {
+  cantidadLineas: number; detalles: DetalleCompra[];
+};
+export type FormatoAdjunto = 'jpeg' | 'png' | 'webp';
+export type AdjuntoCompra = {
+  id: string; compraId: string; formato: FormatoAdjunto; bytes: number; huella: string;
+  creadoEn: string; usuario: { id: string; nombre: string };
+};
+export type Existencia = {
+  sucursalId: string; varianteId: string; codigoInterno: string; nombre: string;
+  producto: { id: string; nombre: string }; unidadId: string; escala: number; saldo: string;
+  minimo: string | null; bajoMinimo: boolean; estado: 'agotado' | 'bajo_minimo' | 'normal';
+};
+export type LoteInventario = {
+  id: string; codigo: string; varianteId: string; escala: number; detalleCompraId: string;
+  compraId: string; proveedor: { id: string; nombre: string }; recibidaEn: string;
+  referenciaProveedor: string | null; ubicacion: string | null; cantidadInicial: string;
+  saldo: string; costoUnitarioBase?: string;
+};
+export type MovimientoInventario = {
+  id: string; loteId: string; loteCodigo: string; varianteId: string; escala: number;
+  tipo: 'entrada' | 'ajuste'; cantidad: string; saldoAnterior: string; saldoPosterior: string;
+  motivo: string | null; ocurridoEn: string; usuario: { id: string; nombre: string };
+};
+export type AjusteInventario = {
+  sucursalId: string; motivo: string; movimientos: MovimientoInventario[];
+};
+export type ConteoInicial = {
+  id: string; sucursalId: string; estado: 'pendiente' | 'conciliado'; varianteId: string;
+  presentacionId: string; escala: number; factor: string; cantidadPresentacion: string;
+  cantidadBase: string; proveedor: { id: string; nombre: string } | null; importe?: string | null;
+  usuario: { id: string; nombre: string }; detalleCompraId: string | null; compraId: string | null;
+  contadoEn: string; conciliadoEn: string | null;
 };

@@ -1,18 +1,23 @@
 import { useState, type ReactNode } from 'react';
 import {
-  Building2, ChevronDown, ChevronRight, ChevronsUpDown, LayoutGrid, LogOut, MapPin, Menu,
-  PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, UsersRound, type LucideIcon,
+  Boxes, Building2, ChevronDown, ChevronRight, ChevronsUpDown, LayoutGrid, LogOut, MapPin, Menu,
+  PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, ShoppingCart, Truck, UsersRound, type LucideIcon,
 } from 'lucide-react';
 import { AccionesFormulario, Boton, Campo, Cargando, ErrorVisible, Modal, iniciales } from '@/componentes/controles';
 import { useConsulta, useMutacion } from '@/ganchos/operaciones';
 import { solicitar, type Contexto, type Sucursal } from '@/servicios/api';
 
-export type Seccion = 'inicio' | 'usuarios' | 'perfiles' | 'sucursales' | 'configuracion';
+export type Seccion = 'inicio' | 'usuarios' | 'perfiles' | 'sucursales' | 'proveedores' | 'compras' | 'inventario' | 'configuracion';
 export const secciones: { id: Seccion; nombre: string; icono: LucideIcon; disponible: (contexto: Contexto) => boolean }[] = [
   { id: 'inicio', nombre: 'Inicio', icono: LayoutGrid, disponible: () => true },
   { id: 'usuarios', nombre: 'Usuarios', icono: UsersRound, disponible: c => c.capacidades.usuarios },
   { id: 'perfiles', nombre: 'Perfiles', icono: ShieldCheck, disponible: c => c.capacidades.perfiles },
   { id: 'sucursales', nombre: 'Sucursales', icono: Building2, disponible: c => c.capacidades.sucursales || c.capacidades.sucursalActiva },
+  { id: 'proveedores', nombre: 'Proveedores', icono: Truck, disponible: c => c.capacidades.proveedores },
+  { id: 'compras', nombre: 'Compras', icono: ShoppingCart,
+    disponible: c => c.capacidades.compras || c.capacidades.comprasRegistrar },
+  { id: 'inventario', nombre: 'Inventario', icono: Boxes,
+    disponible: c => c.capacidades.inventario || c.capacidades.inventarioAjustar },
   { id: 'configuracion', nombre: 'Configuración', icono: Settings2,
     disponible: c => c.capacidades.configuracionGeneral || c.capacidades.configuracionSucursal },
 ];

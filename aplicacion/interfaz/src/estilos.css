@@ -127,7 +127,35 @@ textarea { resize: vertical; }
 .identidad-fila small, .detalle-fila small { display: block; color: var(--color-texto-suave); font-size: 12px; }
 .enlace-fila { border-radius: 3px; text-align: start; }
 .enlace-fila:hover { color: var(--color-principal-fuerte); text-decoration: underline; }
+.nota-panel { margin: 0; align-items: flex-start; border-bottom: 1px solid var(--color-borde-suave); padding: 12px 21px; background: var(--color-panel-cabecera); line-height: 1.45; }
+.nota-panel svg { margin-top: 1px; }
+.filtro-campo { display: grid; min-width: 0; flex: 0 1 152px; gap: 5px; color: var(--color-texto-suave); font-size: 12px; font-weight: 650; }
+.filtro-campo input { min-width: 0; }
+.filtros-compra .busqueda { width: min(100%, 230px); }
+.rejilla-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); align-items: start; gap: 12px; }
+.grupo-lineas { display: grid; gap: 12px; }
+.linea-formulario { display: grid; min-width: 0; gap: 10px; margin: 0; border: 1px solid var(--color-borde); border-radius: 10px; padding: 9px 14px 14px; }
+.linea-formulario legend { padding: 0 6px; font-size: 13px; font-weight: 700; }
+.linea-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.linea-cabecera .ayuda-inline { min-width: 0; line-height: 1.35; }
+.linea-cabecera .boton { width: 34px; min-height: 36px; flex: none; padding: 0; }
+.resultado-ajuste { display: grid; gap: 12px; padding: 4px 21px 21px; }
+.resultado-ajuste h3 { margin: 0; font-size: 15px; font-weight: 720; }
+.resultado-ajuste .tabla-contenedor { overflow: auto; border: 1px solid var(--color-borde-suave); border-radius: 10px; }
+.adjuntos-panel { display: grid; gap: 14px; border-top: 1px solid var(--color-borde); padding-top: 17px; }
+.adjuntos-panel h3 { margin: 0; font-size: 16px; font-weight: 720; }
+.adjuntos-panel .formulario { gap: 12px; }
+.adjuntos-panel .tabla-contenedor { overflow: auto; border: 1px solid var(--color-borde-suave); border-radius: 10px; }
+.adjuntos-panel code { font-size: 12px; overflow-wrap: anywhere; }
+.lotes-lista { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lotes-lista li { display: grid; gap: 1px; }
+.vistas-adjuntos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.vista-adjunto { display: grid; gap: 6px; margin: 0; border: 1px solid var(--color-borde); border-radius: 10px; padding: 8px; background: var(--color-fondo); }
+.vista-adjunto img { width: 100%; height: 160px; border-radius: 6px; background: var(--color-superficie); object-fit: contain; }
+.vista-adjunto figcaption { color: var(--color-texto-suave); font-size: 12px; }
 .estado, .etiqueta { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 9px; background: var(--color-neutro-suave); color: var(--color-texto-suave); font-size: 12px; font-weight: 650; }
+.estado-bajo_minimo, .estado-pendiente { color: var(--color-principal-fuerte); background: var(--color-principal-suave); }
+.estado-agotado { color: var(--color-peligro-fuerte); background: var(--color-peligro-suave); }
 .etiqueta svg { width: 14px; height: 14px; }
 .estado i { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: currentColor; }
 .estado-activo { color: var(--color-exito); background: var(--color-exito-suave); }
@@ -155,6 +183,8 @@ textarea { resize: vertical; }
 .menu-movil .navegacion-lista a:hover, .menu-movil .navegacion-lista a[aria-current=page] { background: var(--color-principal-suave); }
 .menu-movil .navegacion-lista a[aria-current=page] svg { color: var(--color-principal-fuerte); }
 .pestanas { display: flex; gap: 5px; margin-bottom: 14px; }
+.pestanas-inventario { flex-wrap: wrap; gap: 6px; margin-bottom: 17px; }
+.pestanas-inventario .boton { min-height: 39px; padding: 7px 11px; }
 .pestanas [aria-pressed=true] { color: var(--color-principal-fuerte); background: var(--color-principal-suave); }
 .panel-configuracion { max-width: 690px; box-shadow: var(--sombra-panel); }
 .configuracion-cabecera { display: flex; align-items: center; gap: 11px; padding: 20px; border-bottom: 1px solid var(--color-borde-suave); }
@@ -233,6 +263,9 @@ textarea { resize: vertical; }
   .permisos-lista li { flex-wrap: wrap; }
   .permisos-lista select { width: 100%; }
   .modal-cabecera, .modal-cuerpo { padding-inline: 15px; }
+  .nota-panel, .resultado-ajuste { padding-inline: 13px; }
+  .filtro-campo { flex: 1 1 135px; }
+  .filtros-compra .busqueda { width: 100%; }
   .notificacion { right: 12px; bottom: 12px; max-width: calc(100% - 24px); }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -86,13 +86,23 @@ describe.runIf(Boolean(binarios))('permisos y auditoría con MariaDB local aisla
   afterEach(async () => servidor?.close());
   afterAll(async () => base?.cerrar());
 
-  async function iniciarSesion(nombreUsuario: string) {
+  async function iniciarSesion(nombreUsuario: string, sucursalId = '1') {
     const respuesta = await servidor.inject({ method: 'POST', url: '/api/v1/acceso/login', headers: cabeceras,
-      payload: { nombreUsuario, contrasena: contrasenaFicticia, sucursalId: '1' } });
+      payload: { nombreUsuario, contrasena: contrasenaFicticia, sucursalId } });
     expect(respuesta.statusCode).toBe(200);
     const cookie = respuesta.headers['set-cookie'];
     if (typeof cookie !== 'string') throw new Error('Falta la cookie de la cuenta ficticia');
     return cookie.split(';', 1)[0];
+  }
+
+  async function consultarContexto(cookie: string) {
+    const respuesta = await servidor.inject({ url: '/api/v1/acceso/contexto', headers: { ...cabeceras, cookie } });
+    expect(respuesta.statusCode).toBe(200);
+    return respuesta.json() as {
+      sucursalActiva: { id: string };
+      capacidades: Record<'proveedores' | 'compras' | 'comprasRegistrar' | 'comprasAdjuntos'
+        | 'inventario' | 'inventarioAjustar' | 'inventarioOtrasSucursales', boolean>;
+    };
   }
 
   function visitar(ruta: string, cookie?: string) {
@@ -131,6 +141,51 @@ describe.runIf(Boolean(binarios))('permisos y auditoría con MariaDB local aisla
     expect((await visitar('cobros/1', encargado)).statusCode).toBe(200);
     expect((await visitar('cobros/1', deposito)).statusCode).toBe(403);
     expect((await visitar('cobros/2', vendedor)).statusCode).toBe(403);
+  });
+
+  it('expone capacidades limitadas de proveedores, compras e inventario y las recalcula al cambiar de sucursal', async () => {
+    const empleado = await iniciarSesion('empleado-prueba');
+    const administrador = await iniciarSesion('admin-prueba');
+    const inicial = await consultarContexto(empleado);
+    expect(inicial).toMatchObject({
+      sucursalActiva: { id: '1' },
+      capacidades: {
+        proveedores: false, compras: false, comprasRegistrar: false, comprasAdjuntos: false,
+        inventario: true, inventarioAjustar: false, inventarioOtrasSucursales: true,
+      },
+    });
+    expect((await consultarContexto(administrador)).capacidades).toMatchObject({
+      proveedores: true, compras: true, comprasRegistrar: true, comprasAdjuntos: true,
+      inventario: true, inventarioAjustar: true, inventarioOtrasSucursales: true,
+    });
+
+    for (const permiso of ['proveedores.editar', 'compras.consultar', 'compras.registrar',
+      'compras.consultar_adjuntos', 'auditoria.consultar_avanzada', 'inventario.ajustar'] as const) {
+      await asignar('perfil', permiso, 'conceder');
+    }
+    expect((await consultarContexto(empleado)).capacidades).toMatchObject({
+      proveedores: true, compras: true, comprasRegistrar: true, comprasAdjuntos: true,
+      inventario: true, inventarioAjustar: true, inventarioOtrasSucursales: true,
+    });
+    await asignar('usuario', 'auditoria.consultar_avanzada', 'denegar');
+    expect((await consultarContexto(empleado)).capacidades).toMatchObject({ comprasAdjuntos: false, compras: true });
+    await asignar('usuario', 'compras.registrar', 'denegar');
+    expect((await consultarContexto(empleado)).capacidades).toMatchObject({ comprasRegistrar: false, compras: true });
+
+    const cambio = await servidor.inject({ method: 'PATCH', url: '/api/v1/sucursales/activa',
+      headers: { ...cabeceras, cookie: empleado }, payload: { sucursalId: '2' } });
+    expect(cambio.statusCode).toBe(200);
+    expect(await consultarContexto(empleado)).toMatchObject({
+      sucursalActiva: { id: '2' },
+      capacidades: {
+        proveedores: true, compras: true, comprasRegistrar: false, comprasAdjuntos: false,
+        inventario: true, inventarioAjustar: true, inventarioOtrasSucursales: true,
+      },
+    });
+    await asignar('usuario', 'inventario.consultar', 'denegar');
+    expect((await consultarContexto(empleado)).capacidades).toMatchObject({
+      inventario: false, inventarioAjustar: true, inventarioOtrasSucursales: false,
+    });
   });
 
   it('exige sesión y permiso separado para costos y ganancias en el acceso directo', async () => {

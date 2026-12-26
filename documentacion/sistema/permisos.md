@@ -35,6 +35,15 @@ Las escrituras administrativas bloquean primero la fila del perfil de sistema. L
 | `asignaciones` | `sucursales.reasignar` |
 | `configuracionGeneral` | `configuraciones.editar_general` |
 | `configuracionSucursal` | `configuraciones.editar` con la sede activa como destino |
+| `proveedores` | `proveedores.editar` |
+| `compras` | `compras.consultar` con la sede activa como destino |
+| `comprasRegistrar` | `compras.registrar` con la sede activa como destino |
+| `comprasAdjuntos` | `compras.consultar_adjuntos` y `auditoria.consultar_avanzada`, ambas con la sede activa como destino |
+| `inventario` | `inventario.consultar` con la sede activa como destino |
+| `inventarioAjustar` | `inventario.ajustar` con la sede activa como destino |
+| `inventarioOtrasSucursales` | `inventario.consultar_otras_sucursales` con la sede activa como destino |
+
+Las banderas compuestas exigen todas sus solicitudes; `comprasAdjuntos` no se concede si falta `auditoria.consultar_avanzada`. La consulta de otra sede sigue exigiendo además una asignación vigente y la configuración habilitada al usarse. Las banderas se recalculan al cambiar la sucursal activa.
 
 ## Matriz inicial aprobada
 
@@ -82,3 +91,5 @@ El 15/12/2026 aprobaron la compilación, 58 pruebas del servidor y una de la int
 El 17/12/2026, las pruebas de administración verificaron las claves reservadas, la denegación directa por API y el límite de la administración delegada a la sede activa. La instalación limpia y la actualización con `005` coincidieron en las 19 claves y las 15 concesiones iniciales. [Evidencia de permisos por API](usuarios.md#integridad-errores-y-pruebas) y [pruebas de migraciones](base_datos.md#pruebas-ejecutadas).
 
 El 21/12/2026, las pruebas de precios verificaron las concesiones explícitas de `precios.editar_general`, `precios.editar_sucursal`, `precios.ajustar_masivo`, `costos.consultar` y `ganancias.consultar`, y rechazaron con 403 la falta de permiso de ámbito, la asignación ajena en sugerencias y el ajuste masivo sin su clave. No se modificó la matriz productiva. [Evidencia de precios](precios.md#pruebas).
+
+El 25/12/2026 `npm run compilar:servidor` compiló sin errores y la prueba focalizada de `permisos.test.ts` aprobó 13 pruebas. Se verificaron las capacidades limitadas y de Administrador, las concesiones y denegaciones individuales, la composición de `comprasAdjuntos`, el recálculo al cambiar de sucursal y la denegación de `inventario.consultar` sin afectar `inventario.ajustar`.

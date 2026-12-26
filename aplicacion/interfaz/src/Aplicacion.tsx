@@ -4,8 +4,11 @@ import { CabeceraPagina, Cargando, ErrorVisible, Notificacion } from '@/componen
 import { Navegacion, secciones, type Seccion } from '@/componentes/Navegacion';
 import { Tarjeta } from '@/componentes/ui/tarjeta';
 import { Ingreso } from '@/modulos/acceso/Ingreso';
+import { Compras } from '@/modulos/compras/Compras';
 import { Configuraciones } from '@/modulos/configuraciones/Configuraciones';
+import { Inventario } from '@/modulos/inventario/Inventario';
 import { Perfiles } from '@/modulos/perfiles/Perfiles';
+import { Proveedores } from '@/modulos/proveedores/Proveedores';
 import { Sucursales } from '@/modulos/sucursales/Sucursales';
 import { Usuarios } from '@/modulos/usuarios/Usuarios';
 import { ErrorApi, mensajeError, solicitar, type Contexto, type Salud } from '@/servicios/api';
@@ -107,6 +110,9 @@ export function Aplicacion() {
         {seleccion === 'usuarios' && <Usuarios permisos={contexto.capacidades.permisos} avisar={avisar} actualizarSesion={() => void refrescar()} />}
         {seleccion === 'perfiles' && <Perfiles permisos={contexto.capacidades.permisos} avisar={avisar} actualizarSesion={() => void refrescar()} />}
         {seleccion === 'sucursales' && <Sucursales contexto={contexto} avisar={avisar} actualizarSesion={() => void refrescar()} />}
+        {seleccion === 'proveedores' && <Proveedores contexto={contexto} avisar={avisar} />}
+        {seleccion === 'compras' && <Compras contexto={contexto} avisar={avisar} />}
+        {seleccion === 'inventario' && <Inventario contexto={contexto} avisar={avisar} />}
         {seleccion === 'configuracion' && <Configuraciones contexto={contexto} avisar={avisar} />}
       </>}
     </div>
