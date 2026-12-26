@@ -44,6 +44,23 @@
       "entra_con": ["documentacion/sistema/interfaz.md", "documentacion/sistema/usuarios.md", "documentacion/sistema/permisos.md", "documentacion/sistema/sucursales.md", "documentacion/sistema/configuracion.md", "documentacion/sistema/autenticacion.md"]
     },
     {
+      "id": "modulos/compras-imagenes",
+      "alcance": "sistema",
+      "scope": [
+        "aplicacion/servidor/src/modulos/compras/procesamiento-imagenes.ts",
+        "aplicacion/servidor/src/modulos/compras/procesador-sharp.ts",
+        "aplicacion/servidor/src/modulos/compras/procesador-imagemagick.ts",
+        "aplicacion/servidor/src/modulos/compras/reglas-imagenes.ts",
+        "aplicacion/servidor/src/modulos/compras/muestras-imagenes.ts",
+        "aplicacion/servidor/src/modulos/compras/comprobar-imagenes.ts",
+        "aplicacion/servidor/src/modulos/compras/adjuntos-almacenamiento.ts",
+        "aplicacion/servidor/src/modulos/compras/adjuntos.test.ts",
+        "documentacion/sistema/compras.md"
+      ],
+      "keywords": ["adjunto", "adjuntos", "imagen", "imagenes", "sharp", "imagemagick", "magick", "identify", "convert", "sigill", "sse4_1", "sse4.1", "sse4_2", "avx", "procesador", "compresion", "metadatos", "orientacion", "webp", "jpeg", "png", "10 mib", "preflight"],
+      "entra_con": ["documentacion/sistema/compras.md", "documentacion/sistema/infraestructura.md#procesador-de-imágenes-en-antix"]
+    },
+    {
       "id": "infra/base-de-datos",
       "alcance": "sistema",
       "scope": ["documentacion/sistema/base_datos.md", "database/**", "infraestructura/**"],
@@ -61,10 +78,12 @@
         "aplicacion/servidor/src/interfaz/**",
         "aplicacion/servidor/src/inicio-servidor.ts",
         "aplicacion/servidor/src/configuracion/configuracion.ts",
+        "aplicacion/servidor/src/modulos/compras/comprobar-imagenes.ts",
+        "aplicacion/servidor/src/modulos/compras/muestras-imagenes.ts",
         "aplicacion/servidor/.env.example",
         "README.md"
       ],
-      "keywords": ["servicio", "despliegue", "deploy", "arranque", "produccion", "online", "node", "npm", "fastify", "react", "static", "estaticos", "assets", "spa", "fallback", "interfaz", "ferreteria_interfaz_dir", "release", "releases", "symlink", "enlace", "rollback", "revertir", "cloudflare", "tunel", "reboot", "cron", "8082", "health", "healthcheck", "logs", "pid", "origen", "variables"],
+      "keywords": ["servicio", "despliegue", "deploy", "arranque", "produccion", "online", "node", "npm", "fastify", "react", "static", "estaticos", "assets", "spa", "fallback", "interfaz", "ferreteria_interfaz_dir", "release", "releases", "symlink", "enlace", "rollback", "revertir", "cloudflare", "tunel", "reboot", "cron", "8082", "health", "healthcheck", "logs", "pid", "origen", "variables", "preflight", "procesador", "sharp", "imagemagick", "sigill", "sse4_1"],
       "entra_con": ["documentacion/sistema/infraestructura.md", "documentacion/sistema/api.md", "aplicacion/servidor/.env.example"]
     },
     {

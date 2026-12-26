@@ -39,6 +39,8 @@ La API de precios se probó en MariaDB 10.4.32 aislada con tres casos en `aplica
 
 La API de adjuntos privados de compra se probó en MariaDB 10.4.32 aislada con cinco casos en `aplicacion/servidor/src/modulos/compras/adjuntos.test.ts`: dos pruebas de procesamiento de imágenes y tres de integración. Verificó JPEG, PNG y WebP, orientación y eliminación de metadatos, rechazo de tipo incoherente, animación, daño y límites de tamaño y dimensiones, carga exacta de 10 MiB, permisos de carga, consulta y descarga, aislamiento por sede, auditoría sin secretos, integridad por hash, rechazo de archivo alterado y reversión transaccional ante fallo de almacenamiento. El 21/12/2026 la suite completa del servidor aprobó 98 pruebas, incluidas las cinco de adjuntos y la validación de `FERRETERIA_ADJUNTOS_DIR`. [Evidencia de compras y adjuntos](compras.md#errores-y-pruebas).
 
+El 25/12/2026 se agregó la prueba del procesador alternativo: muestras estáticas en `muestras-imagenes.ts`, validación de páginas/píxeles, tiempo máximo, preflight y ejecución de cada motor disponible. En Windows con `sharp` las pruebas focalizadas de `configuracion.test.ts` y `adjuntos.test.ts` aprobaron 25 casos y omitieron 3 de integración sin MariaDB; la suite completa del servidor aprobó 56 casos y omitió 73 por la misma ausencia de base aislada, y el preflight con `imagemagick` sin binarios devolvió error explícito. La ejecución real con ImageMagick, las integraciones con MariaDB y el despliegue en antiX quedan pendientes en el entorno autorizado.
+
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |
 | CAT-01 | Escanear código conocido y desconocido. Repetir alta | Reutiliza variante. Código ambiguo rechazado. No duplica |

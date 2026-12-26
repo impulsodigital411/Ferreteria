@@ -6,7 +6,7 @@ La publicación usa React y Vite en `aplicacion/interfaz`, Fastify y Node.js en 
 
 ## Servidor, publicación y arranque
 
-- Linux antiX en `dogoantix`, con `runit` como proceso de inicio. Intel Celeron 430 a 1,80 GHz, 1 núcleo y 1 hilo. Arquitectura `x86_64` y entorno de 64 bits.
+- Linux antiX en `dogoantix`, con `runit` como proceso de inicio. Intel Celeron 430 a 1,80 GHz, 1 núcleo y 1 hilo. Arquitectura `x86_64` y entorno de 64 bits. La CPU no declara SSE4.1, SSE4.2 ni AVX; con Node.js 22.16.0, cargar `sharp` 0.35.6 provocó SIGILL. El servidor permite seleccionar `sharp` o ImageMagick para procesar adjuntos; ver [procesador de imágenes en antiX](#procesador-de-imágenes-en-antix).
 - Memoria utilizable de 1,92 GiB, con 0,72 GiB disponibles al medir. Espacio de intercambio de 6,00 GiB.
 - Repositorio: `/mnt/datos/CodigosYFuncionalidades/Ferreteria-MyA` (unidad compartida `Z:\CodigosYFuncionalidades\Ferreteria-MyA`).
 - Runtime: `/home/dogo/ferreteria-mya-app`. Los releases inmutables se guardan en `releases/<version>-<commit>-<fecha>`; `actual` y `anterior` son enlaces simbólicos relativos a releases; `servidor.pid`, `registros/servidor.log` y `despliegue.lock` viven en la raíz del runtime. El script de arranque exporta `FERRETERIA_INTERFAZ_DIR` hacia `actual/aplicacion/interfaz/dist`.
@@ -50,6 +50,8 @@ Si el proceso pertenece a otro usuario, el responsable usa su acceso administrat
 - Configuración HTTP y operativa: `PUERTO_SERVIDOR` (`8082` en producción), `HOST_SERVIDOR`, `ORIGEN_INTERFAZ`, `ACCESO_DURACION_MAXIMA_MINUTOS`, `ACCESO_INACTIVIDAD_MINUTOS`, `ACCESO_COOKIE_SEGURA`, los tiempos del pool y `FERRETERIA_ADJUNTOS_DIR`. El valor de `ORIGEN_INTERFAZ` debe coincidir con el origen público HTTPS de la interfaz.
 - `FERRETERIA_ADJUNTOS_DIR` debe conservar el directorio privado existente. El valor predeterminado de desarrollo es `almacenamiento-privado/adjuntos-compra`, relativo a `aplicacion/servidor/`, fuera de la interfaz y excluido por Git. El despliegue exige un valor absoluto, existente y fuera de `releases` para no crear un directorio vacío por release; no mover ni borrar adjuntos durante una actualización de código.
 - `FERRETERIA_INTERFAZ_DIR` no se guarda en el archivo privado: lo fija `despliegue/iniciar-servidor.sh` en `actual/aplicacion/interfaz/dist`. `FERRETERIA_VERSION` y `FERRETERIA_COMMIT` se leen de los metadatos del release y se exportan antes de iniciar Node; no se deducen de Git en tiempo de ejecución.
+- `FERRETERIA_PROCESADOR_IMAGENES` acepta `sharp` (predeterminado, sin distinguir mayúsculas) o `imagemagick`. Un valor distinto impide iniciar. `FERRETERIA_IMAGENES_TIEMPO_MAXIMO_MS` es el límite total por imagen, con rango `100..60000` y valor predeterminado `20000`; si vence, la solicitud responde 503. La cola de procesamiento atiende una imagen por vez y `sharp` se importa dinámicamente solo si está seleccionado.
+- En `dogoantix` debe usarse `FERRETERIA_PROCESADOR_IMAGENES=imagemagick`. No hace falta retirar `sharp` del lockfile: es una dependencia conservada para equipos compatibles y su carga no ocurre cuando el procesador alternativo está activo.
 
 ## MariaDB y acceso de desarrolladores
 
@@ -84,15 +86,16 @@ Si el proceso pertenece a otro usuario, el responsable usa su acceso administrat
 - El servidor publica `main`. Confirmar cuenta, permisos y autorización de despliegue; no integrar ni subir cambios sin autorización. Si se utiliza GitHub CLI, comprobar `gh auth status`.
 - El mecanismo versionado se encuentra en `despliegue/`. Usa `git archive` de un commit de `origin/main`, instala dependencias con el lockfile, compila ambos workspaces, publica la interfaz desde Fastify y activa el release con un enlace simbólico atómico.
 - Los scripts no ejecutan `git reset`, `git merge` ni migraciones, no modifican MariaDB, adjuntos ni el túnel, y no imprimen el contenido de `/home/dogo/ferreteria-mya.env`. Aunque el archivo de entorno defina `FERRETERIA_VERSION` o `FERRETERIA_COMMIT`, el arranque exporta primero los valores del release y `dotenv` no los sobrescribe.
+- `desplegar.sh` ejecuta la comprobación del procesador después de compilar en staging y antes de detener el servidor activo. Prueba el procesador configurado con muestras JPEG, PNG y WebP; si la comprobación falla, aborta sin cambiar la versión activa. En `sharp` exige SSE4.1 en Linux x64 cuando `/proc/cpuinfo` declara flags y procesa las muestras; en `imagemagick` comprueba la disponibilidad de `magick` o de `identify` y `convert`, y procesa las mismas muestras. Desactiva volcados de núcleo (`ulimit -c 0`) durante el preflight. `iniciar-servidor.sh` y `revertir.sh` repiten la comprobación cuando el release incluye el ejecutable de preflight; los releases anteriores que no lo incluyen quedan exceptuados para permitir la reversión.
 - No usar el actualizador anterior `/home/dogo/bin/actualizar-ferreteria.sh` antes de instalar el envoltorio versionado: el script externo documentado anteriormente ejecuta `reset --hard` y aplica migraciones. Después de instalar los envoltorios, ese mismo nombre ejecuta `despliegue/desplegar.sh` y el original queda respaldado como `.legado-<fecha>`.
 
 ### Componentes del despliegue
 
 | Archivo | Responsabilidad |
 |---|---|
-| `despliegue/desplegar.sh [revisión]` | Bloquea el runtime, verifica que la revisión pertenezca a `origin/main` y que no haya migraciones nuevas respecto del commit activo, exporta el commit a staging, ejecuta `npm ci --include=dev` y `npm run compilar`, activa el release y verifica; si falla, restaura la versión anterior. |
-| `despliegue/revertir.sh` | Cambia `actual` por `anterior`, reinicia y verifica. Si la versión anterior falla, intenta restaurar la versión que estaba activa. |
-| `despliegue/iniciar-servidor.sh` | Exige un release activo y valida el build, el archivo de entorno y `FERRETERIA_ADJUNTOS_DIR`; inicia Node con `DOTENV_CONFIG_PATH`, `FERRETERIA_INTERFAZ_DIR`, `FERRETERIA_VERSION` y `FERRETERIA_COMMIT`, y espera la salud local. |
+| `despliegue/desplegar.sh [revisión]` | Bloquea el runtime, verifica que la revisión pertenezca a `origin/main` y que no haya migraciones nuevas respecto del commit activo, exporta el commit a staging, ejecuta `npm ci --include=dev` y `npm run compilar`, valida el procesador de imágenes antes de detener el servidor, activa el release y verifica; si falla, restaura la versión anterior. |
+| `despliegue/revertir.sh` | Comprueba el procesador del release anterior cuando incluye preflight, cambia `actual` por `anterior`, reinicia y verifica. Si la versión anterior falla, intenta restaurar la versión que estaba activa. |
+| `despliegue/iniciar-servidor.sh` | Exige un release activo y valida el build, el archivo de entorno, `FERRETERIA_ADJUNTOS_DIR` y el procesador de imágenes cuando incluye preflight; inicia Node con `DOTENV_CONFIG_PATH`, `FERRETERIA_INTERFAZ_DIR`, `FERRETERIA_VERSION` y `FERRETERIA_COMMIT`, y espera la salud local. |
 | `despliegue/detener-servidor.sh` | Detiene únicamente el PID registrado en `servidor.pid` si su línea de comandos corresponde al servidor compilado. |
 | `despliegue/verificar-servidor.sh` | Comprueba salud, versión y commit; disponibilidad de MariaDB y `Cache-Control: no-store`; índice idéntico al build; assets idénticos; respaldo de rutas; y HTTP 404 de un asset ausente. |
 | `despliegue/instalar-envoltorios.sh` | Conserva los scripts previos de `/home/dogo/bin` con sufijo `.legado-<fecha>` e instala `actualizar-ferreteria.sh`, `iniciar-ferreteria.sh` y `sincronizar-ferreteria.sh`. |
@@ -132,7 +135,7 @@ También puede usarse `/home/dogo/bin/actualizar-ferreteria.sh` después de inst
 
 1. Toma el lock `despliegue.lock` y rechaza otra ejecución concurrente.
 2. Comprueba que el commit solicitado sea ancestro de `origin/main`. Si existe una versión activa registrada, compara `database/migraciones` y aborta antes de compilar si hay migraciones nuevas.
-3. Exporta el commit con `git archive` a un staging temporal, ejecuta `npm ci --include=dev` y `npm run compilar`, y valida que existan el servidor y el índice compilados.
+3. Exporta el commit con `git archive` a un staging temporal, ejecuta `npm ci --include=dev` y `npm run compilar`, valida que existan el servidor y el índice compilados, y ejecuta el preflight del procesador de imágenes antes de tocar el servidor activo.
 4. Detiene el servidor anterior, verifica que el puerto esté libre, mueve el staging a `releases/<version>-<commit>-<fecha>`, cambia `actual` con un enlace temporal y `mv -Tf`, inicia el nuevo proceso y ejecuta `verificar-servidor.sh`.
 5. Si el arranque o la verificación fallan, restaura el enlace anterior, lo reinicia y lo verifica. Solo guarda `anterior` cuando el nuevo release superó la verificación.
 
@@ -177,6 +180,52 @@ El script toma el mismo lock, detiene el servidor, activa `anterior` en `actual`
 ### Validación local del mecanismo
 
 El 25/12/2026 se validó en Windows con Git Bash y Node.js 24.12.0: `bash -n` aceptó todos los scripts de `despliegue/` y de `despliegue/envoltorios/`; `npm run compilar:servidor` compiló sin errores; y las pruebas focalizadas de configuración, publicación estática y salud aprobaron 43 casos con directorios temporales aislados. Además, los scripts de arranque, verificación y parada se ejecutaron en un runtime temporal con un release simulado: el servidor respondió salud, interfaz estática y comprobación de MariaDB, y se detuvo por su PID. No se ejecutó el despliegue ni se modificaron procesos en `dogoantix`; la primera adopción y la verificación pública quedan para el responsable autorizado.
+
+### Procesador de imágenes en antiX
+
+El Celeron 430 de `dogoantix` carece de SSE4.1/SSE4.2/AVX y Node.js 22.16.0 no puede cargar `sharp` 0.35.6 (SIGILL). El procesador alternativo es ImageMagick, seleccionado por entorno; conserva las mismas validaciones de formato, límites de lado y píxeles, 10 MiB de entrada y salida, auto-orientación, compresión y eliminación de metadatos. La ruta de adjuntos se mantiene privada y no cambia el esquema ni la base de datos.
+
+En `dogoantix`, con autorización y desde una terminal interactiva para `sudo`:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y imagemagick
+command -v magick || command -v identify
+```
+
+Actualizar el entorno privado sin mostrar su contenido y conservando permisos:
+
+```sh
+archivo=/home/dogo/ferreteria-mya.env
+if grep -q '^FERRETERIA_PROCESADOR_IMAGENES=' "$archivo"; then
+  sed -i 's/^FERRETERIA_PROCESADOR_IMAGENES=.*/FERRETERIA_PROCESADOR_IMAGENES=imagemagick/' "$archivo"
+else
+  printf '%s\n' 'FERRETERIA_PROCESADOR_IMAGENES=imagemagick' >> "$archivo"
+fi
+grep -q '^FERRETERIA_IMAGENES_TIEMPO_MAXIMO_MS=' "$archivo" \
+  || printf '%s\n' 'FERRETERIA_IMAGENES_TIEMPO_MAXIMO_MS=20000' >> "$archivo"
+chmod 600 "$archivo"
+```
+
+Integrar y desplegar la revisión autorizada; el preflight del nuevo release se ejecuta antes de detener el servidor activo y, si ImageMagick no está instalado o no supera las muestras, el despliegue aborta sin cambiar la versión activa:
+
+```sh
+cd /mnt/datos/CodigosYFuncionalidades/Ferreteria-MyA
+git fetch origin main
+git status --short --branch
+git rev-parse --short=7 origin/main
+bash despliegue/desplegar.sh
+```
+
+Comprobar el release activo:
+
+```sh
+cd /home/dogo/ferreteria-mya-app/actual
+DOTENV_CONFIG_PATH=/home/dogo/ferreteria-mya.env \
+  node aplicacion/servidor/dist/modulos/compras/comprobar-imagenes.js
+```
+
+Resultado esperado: `OK procesador de imágenes: imagemagick (límite 20000 ms)`. Para revertir, `bash despliegue/revertir.sh` usa la versión anterior; si esa versión no contiene el preflight, continúa para no bloquear una reversión legítima. En Windows no está instalado ImageMagick: allí se ejecutó el preflight con `sharp` y se verificó que la opción `imagemagick` sin binarios devuelve un error claro sin cargar `sharp`; la suite completa del servidor aprobó 56 casos y omitió 73 al no disponer de MariaDB aislada. La validación real de la ruta ImageMagick queda pendiente en un equipo con el paquete instalado.
 
 ## Respaldos y recuperación
 

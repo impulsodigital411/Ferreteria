@@ -1,8 +1,8 @@
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ErrorHttp } from '../../infraestructura/errores-http.js';
 import { iniciarAdministracionDePruebas } from '../usuarios/administracion-pruebas.js';
@@ -11,43 +11,154 @@ import {
   MAXIMO_LADO_ADJUNTO,
   MAXIMO_PIXELES_ADJUNTO,
   procesarAdjunto,
+  verificarProcesadorImagenes,
 } from './adjuntos-almacenamiento.js';
+import {
+  MUESTRA_JPEG_ORIENTADA,
+  MUESTRA_PNG_METADATOS,
+  MUESTRA_WEBP,
+  MUESTRA_WEBP_ANIMADO,
+  MUESTRA_WEBP_LADO_EXCESIVO,
+} from './muestras-imagenes.js';
+import { validarMetadatos, type FormatoAdjunto } from './reglas-imagenes.js';
 
 const binarios = process.env.FERRETERIA_PRUEBAS_MARIADB_BIN;
 const cabeceras = { origin: 'http://127.0.0.1:5173', 'x-proteccion-csrf': '1' };
 
-function pixeles(ancho: number, alto: number, canales = 3) {
-  const datos = Buffer.alloc(ancho * alto * canales);
-  for (let i = 0; i < datos.length; i++) datos[i] = (i * 31 + (i >> 3) * 17) % 256;
-  return datos;
+function binarioImagemagick(comando: string): boolean {
+  const resultado = spawnSync(comando, ['-version'], { encoding: 'utf8', timeout: 3000 });
+  return resultado.status === 0 && /ImageMagick/i.test(`${resultado.stdout ?? ''}${resultado.stderr ?? ''}`);
 }
 
-async function jpegPrivado(ancho = 200, alto = 100, orientacion?: number) {
-  let imagen = sharp(pixeles(ancho, alto), { raw: { width: ancho, height: alto, channels: 3 } }).jpeg({ quality: 92 });
-  if (orientacion) imagen = imagen.withMetadata({ orientation: orientacion });
-  return imagen.toBuffer();
+const HAY_IMAGEMAGICK = binarioImagemagick('magick')
+  || (binarioImagemagick('identify') && binarioImagemagick('convert'));
+const PROCESADOR_ENTORNO = (process.env.FERRETERIA_PROCESADOR_IMAGENES ?? 'sharp').trim().toLowerCase();
+const PROCESADORES: Array<'sharp' | 'imagemagick'> = PROCESADOR_ENTORNO === 'imagemagick'
+  ? ['imagemagick']
+  : PROCESADOR_ENTORNO === 'sharp'
+    ? ['sharp', ...(HAY_IMAGEMAGICK ? ['imagemagick' as const] : [])]
+    : ['sharp'];
+
+async function jpegPrivado() {
+  return Buffer.from(MUESTRA_JPEG_ORIENTADA);
 }
 
 async function pngConMetadatos() {
-  const ancho = 32;
-  const alto = 24;
-  return sharp(pixeles(ancho, alto, 4), { raw: { width: ancho, height: alto, channels: 4 } })
-    .png()
-    .withExif({ IFD0: { Copyright: 'Prueba privada' } })
-    .toBuffer();
+  return Buffer.from(MUESTRA_PNG_METADATOS);
 }
 
 async function webpPrivado() {
-  return sharp(pixeles(40, 30), { raw: { width: 40, height: 30, channels: 3 } }).webp({ quality: 90 }).toBuffer();
+  return Buffer.from(MUESTRA_WEBP);
 }
 
 async function webpAnimado() {
-  const ancho = 8;
-  const alto = 8;
-  return sharp(pixeles(ancho, alto * 2), {
-    raw: { width: ancho, height: alto * 2, channels: 3, pageHeight: alto },
-    animated: true,
-  }).webp({ quality: 70, loop: 0, delay: [100, 100] }).toBuffer();
+  return Buffer.from(MUESTRA_WEBP_ANIMADO);
+}
+
+function formatoDeImagen(contenido: Buffer): FormatoAdjunto | null {
+  if (contenido.length >= 3 && contenido[0] === 0xff && contenido[1] === 0xd8 && contenido[2] === 0xff) return 'jpeg';
+  if (contenido.length >= 8 && contenido.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+  if (contenido.length >= 12 && contenido.toString('ascii', 0, 4) === 'RIFF'
+    && contenido.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  return null;
+}
+
+function dimensionesJpeg(contenido: Buffer) {
+  let indice = 2;
+  while (indice + 9 <= contenido.length) {
+    if (contenido[indice] !== 0xff) {
+      indice++;
+      continue;
+    }
+    let marcador = contenido[indice + 1];
+    while (marcador === 0xff && indice + 2 < contenido.length) {
+      indice++;
+      marcador = contenido[indice + 1];
+    }
+    if (marcador === 0xd8 || marcador === 0x01 || (marcador >= 0xd0 && marcador <= 0xd7)) {
+      indice += 2;
+      continue;
+    }
+    if (marcador === 0xd9 || marcador === 0xda || indice + 4 > contenido.length) break;
+    const longitud = contenido.readUInt16BE(indice + 2);
+    if (longitud < 2) break;
+    const esSof = marcador >= 0xc0 && marcador <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marcador);
+    if (esSof) {
+      return { alto: contenido.readUInt16BE(indice + 5), ancho: contenido.readUInt16BE(indice + 7) };
+    }
+    indice += 2 + longitud;
+  }
+  return { ancho: 0, alto: 0 };
+}
+
+function dimensionesPng(contenido: Buffer) {
+  if (contenido.length < 24) return { ancho: 0, alto: 0 };
+  return { ancho: contenido.readUInt32BE(16), alto: contenido.readUInt32BE(20) };
+}
+
+function dimensionesWebp(contenido: Buffer) {
+  let indice = 12;
+  while (indice + 8 <= contenido.length) {
+    const tipo = contenido.toString('ascii', indice, indice + 4);
+    const tamano = contenido.readUInt32LE(indice + 4);
+    const datos = indice + 8;
+    if (datos + tamano > contenido.length) break;
+    if (tipo === 'VP8X' && tamano >= 10) {
+      return {
+        ancho: 1 + (contenido[datos + 4] | (contenido[datos + 5] << 8) | (contenido[datos + 6] << 16)),
+        alto: 1 + (contenido[datos + 7] | (contenido[datos + 8] << 8) | (contenido[datos + 9] << 16)),
+      };
+    }
+    if (tipo === 'VP8 ' && tamano >= 10) {
+      return {
+        ancho: contenido.readUInt16LE(datos + 6) & 0x3fff,
+        alto: contenido.readUInt16LE(datos + 8) & 0x3fff,
+      };
+    }
+    if (tipo === 'VP8L' && tamano >= 5) {
+      const bits = contenido.readUInt32LE(datos + 1);
+      return { ancho: (bits & 0x3fff) + 1, alto: ((bits >> 14) & 0x3fff) + 1 };
+    }
+    indice = datos + tamano + (tamano % 2);
+  }
+  return { ancho: 0, alto: 0 };
+}
+
+function dimensionesImagen(contenido: Buffer, formato: FormatoAdjunto) {
+  if (formato === 'jpeg') return dimensionesJpeg(contenido);
+  if (formato === 'png') return dimensionesPng(contenido);
+  return dimensionesWebp(contenido);
+}
+
+function tieneChunk(contenido: Buffer, tipo: 'png' | 'webp', nombre: string): boolean {
+  if (tipo === 'png') {
+    let indice = 8;
+    while (indice + 8 <= contenido.length) {
+      const tamano = contenido.readUInt32BE(indice);
+      if (contenido.toString('ascii', indice + 4, indice + 8) === nombre) return true;
+      indice += 12 + tamano;
+    }
+    return false;
+  }
+  let indice = 12;
+  while (indice + 8 <= contenido.length) {
+    const tamano = contenido.readUInt32LE(indice + 4);
+    if (contenido.toString('ascii', indice, indice + 4) === nombre) return true;
+    indice += 8 + tamano + (tamano % 2);
+  }
+  return false;
+}
+
+function tieneExif(contenido: Buffer, formato: FormatoAdjunto): boolean {
+  if (formato === 'jpeg') return contenido.indexOf(Buffer.from('Exif\0\0', 'ascii')) >= 0;
+  if (formato === 'png') return tieneChunk(contenido, 'png', 'eXIf');
+  return tieneChunk(contenido, 'webp', 'EXIF');
+}
+
+function pngTieneAlfa(contenido: Buffer): boolean {
+  if (contenido.length < 26) return false;
+  const tipoColor = contenido[25];
+  return tipoColor === 4 || tipoColor === 6 || tieneChunk(contenido, 'png', 'tRNS');
 }
 
 function jpegRelleno(imagen: Buffer, tamano: number) {
@@ -71,50 +182,87 @@ function jpegRelleno(imagen: Buffer, tamano: number) {
 }
 
 describe('procesamiento privado de adjuntos de compras', () => {
-  it('conserva el formato, corrige orientación y elimina metadatos', async () => {
-    const originalJpeg = await jpegPrivado(200, 100, 6);
-    const jpeg = await procesarAdjunto(originalJpeg, 'image/jpeg');
-    expect(jpeg.formato).toBe('jpeg');
-    expect(jpeg.huella).toEqual(createHash('sha256').update(jpeg.contenido).digest());
-    const metadatosJpeg = await sharp(jpeg.contenido, { failOn: 'warning' }).metadata();
-    expect(metadatosJpeg).toMatchObject({ format: 'jpeg', width: 100, height: 200 });
-    expect(metadatosJpeg.orientation).toBeUndefined();
-    expect(metadatosJpeg.exif).toBeUndefined();
+  for (const procesador of PROCESADORES) {
+    it(`conserva el formato, corrige orientación y elimina metadatos con ${procesador}`, async () => {
+      const opciones = { procesador };
+      const originalJpeg = await jpegPrivado();
+      expect(tieneExif(originalJpeg, 'jpeg')).toBe(true);
+      const jpeg = await procesarAdjunto(originalJpeg, 'image/jpeg', opciones);
+      expect(jpeg.formato).toBe('jpeg');
+      expect(jpeg.huella).toEqual(createHash('sha256').update(jpeg.contenido).digest());
+      expect(formatoDeImagen(jpeg.contenido)).toBe('jpeg');
+      expect(dimensionesImagen(jpeg.contenido, 'jpeg')).toEqual({ ancho: 12, alto: 24 });
+      expect(tieneExif(jpeg.contenido, 'jpeg')).toBe(false);
 
-    const originalPng = await pngConMetadatos();
-    expect((await sharp(originalPng).metadata()).exif).toBeDefined();
-    const png = await procesarAdjunto(originalPng, 'image/png');
-    expect(png.formato).toBe('png');
-    const metadatosPng = await sharp(png.contenido, { failOn: 'warning' }).metadata();
-    expect(metadatosPng).toMatchObject({ format: 'png', width: 32, height: 24, hasAlpha: true });
-    expect(metadatosPng.exif).toBeUndefined();
+      const originalPng = await pngConMetadatos();
+      expect(tieneExif(originalPng, 'png')).toBe(true);
+      const png = await procesarAdjunto(originalPng, 'image/png', opciones);
+      expect(png.formato).toBe('png');
+      expect(formatoDeImagen(png.contenido)).toBe('png');
+      expect(dimensionesImagen(png.contenido, 'png')).toEqual({ ancho: 32, alto: 24 });
+      expect(pngTieneAlfa(png.contenido)).toBe(true);
+      expect(tieneExif(png.contenido, 'png')).toBe(false);
 
-    const webp = await procesarAdjunto(await webpPrivado(), 'image/webp');
-    expect(webp.formato).toBe('webp');
-    expect((await sharp(webp.contenido).metadata()).format).toBe('webp');
+      const webp = await procesarAdjunto(await webpPrivado(), 'image/webp', opciones);
+      expect(webp.formato).toBe('webp');
+      expect(formatoDeImagen(webp.contenido)).toBe('webp');
+      expect(dimensionesImagen(webp.contenido, 'webp')).toEqual({ ancho: 40, alto: 30 });
+    });
+
+    it(`rechaza formatos incoherentes, archivos dañados, animados y dimensiones excesivas con ${procesador}`, async () => {
+      const jpeg = await jpegPrivado();
+      const png = await pngConMetadatos();
+      const rechazos: Array<[Buffer, string, number]> = [
+        [Buffer.alloc(0), 'image/jpeg', 400],
+        [jpeg.subarray(0, jpeg.length - 20), 'image/jpeg', 400],
+        [png, 'image/jpeg', 400],
+        [jpeg, 'image/webp', 400],
+        [await webpAnimado(), 'image/webp', 400],
+        [Buffer.from(MUESTRA_WEBP_LADO_EXCESIVO), 'image/webp', 400],
+        [Buffer.alloc(MAXIMO_BYTES_ADJUNTO + 1), 'image/jpeg', 413],
+      ];
+      for (const [contenido, tipo, estado] of rechazos) {
+        const error = await procesarAdjunto(contenido, tipo, { procesador }).catch((capturado: unknown) => capturado);
+        expect(error).toBeInstanceOf(ErrorHttp);
+        expect((error as ErrorHttp).statusCode, `${procesador}/${tipo}/${contenido.length}`).toBe(estado);
+      }
+    });
+
+    it(`aplica el tiempo máximo de procesamiento con ${procesador}`, async () => {
+      const error = await procesarAdjunto(await jpegPrivado(), 'image/jpeg', {
+        procesador,
+        tiempoMaximoMs: 1,
+      }).catch((capturado: unknown) => capturado);
+      expect(error).toBeInstanceOf(ErrorHttp);
+      expect((error as ErrorHttp).statusCode).toBe(503);
+    });
+  }
+
+  it('valida páginas y dimensiones antes de transformar', () => {
+    expect(MAXIMO_PIXELES_ADJUNTO).toBe(40_000_000);
+    expect(validarMetadatos({ formato: 'jpeg', ancho: 1, alto: 1, paginas: 1 }, 'jpeg')).toBe('jpeg');
+    for (const metadatos of [
+      { formato: 'webp', ancho: 8000, alto: 5001, paginas: 1 },
+      { formato: 'jpeg', ancho: MAXIMO_LADO_ADJUNTO + 1, alto: 1, paginas: 1 },
+      { formato: 'jpeg', ancho: 10, alto: 10, paginas: 2 },
+    ]) {
+      const error = (() => {
+        try {
+          validarMetadatos(metadatos, metadatos.formato as FormatoAdjunto);
+        } catch (capturado) {
+          return capturado;
+        }
+        return null;
+      })();
+      expect(error).toBeInstanceOf(ErrorHttp);
+      expect((error as ErrorHttp).statusCode).toBe(400);
+    }
   });
 
-  it('rechaza formatos incoherentes, archivos dañados, animados y dimensiones excesivas', async () => {
-    const jpeg = await jpegPrivado();
-    const png = await pngConMetadatos();
-    const rechazos: Array<[Buffer, string, number]> = [
-      [Buffer.alloc(0), 'image/jpeg', 400],
-      [jpeg.subarray(0, jpeg.length - 20), 'image/jpeg', 400],
-      [png, 'image/jpeg', 400],
-      [jpeg, 'image/webp', 400],
-      [await webpAnimado(), 'image/webp', 400],
-      [await sharp({ create: { width: MAXIMO_LADO_ADJUNTO + 1, height: 1, channels: 3, background: '#ffffff' } }).webp().toBuffer(),
-        'image/webp', 400],
-      [await sharp({ create: { width: 8000, height: 5001, channels: 3, background: '#ffffff' } }).webp().toBuffer(),
-        'image/webp', 400],
-      [Buffer.alloc(MAXIMO_BYTES_ADJUNTO + 1), 'image/jpeg', 413],
-    ];
-    for (const [contenido, tipo, estado] of rechazos) {
-      const error = await procesarAdjunto(contenido, tipo).catch((capturado: unknown) => capturado);
-      expect(error).toBeInstanceOf(ErrorHttp);
-      expect((error as ErrorHttp).statusCode, `${tipo}/${contenido.length}`).toBe(estado);
-    }
-    expect(MAXIMO_PIXELES_ADJUNTO).toBe(40_000_000);
+  it('comprueba el procesador configurado antes de desplegar', async () => {
+    const resultado = await verificarProcesadorImagenes(process.env);
+    expect(['sharp', 'imagemagick']).toContain(resultado.procesador);
+    expect(resultado.tiempoMaximoMs).toBeGreaterThanOrEqual(100);
   });
 });
 
@@ -212,7 +360,8 @@ describe.runIf(Boolean(binarios))('adjuntos privados de compras con MariaDB aisl
   }
 
   it('carga formatos admitidos, aplica límites, registra auditoría y entrega solo por autorización', async () => {
-    const originalJpeg = await jpegPrivado(200, 100, 6);
+    const originalJpeg = await jpegPrivado();
+    expect(dimensionesImagen(originalJpeg, 'jpeg')).toEqual({ ancho: 24, alto: 12 });
     const altaJpeg = await subir(adminCentro, originalJpeg, 'image/jpeg');
     expect(altaJpeg.statusCode).toBe(201);
     adjuntoJpeg = altaJpeg.json();
@@ -284,16 +433,16 @@ describe.runIf(Boolean(binarios))('adjuntos privados de compras con MariaDB aisl
     expect(descargaJpeg.headers['cache-control']).toBe('private, no-store');
     expect(createHash('sha256').update(descargaJpeg.rawPayload).digest('hex')).toBe(adjuntoJpeg.huella);
     expect(descargaJpeg.rawPayload.equals(archivoGuardado)).toBe(true);
-    const metadatos = await sharp(descargaJpeg.rawPayload, { failOn: 'warning' }).metadata();
-    expect(metadatos).toMatchObject({ format: 'jpeg', width: 100, height: 200 });
-    expect(metadatos.exif).toBeUndefined();
-    expect(metadatos.orientation).toBeUndefined();
+    expect(formatoDeImagen(descargaJpeg.rawPayload)).toBe('jpeg');
+    expect(dimensionesImagen(descargaJpeg.rawPayload, 'jpeg')).toEqual({ ancho: 12, alto: 24 });
+    expect(tieneExif(descargaJpeg.rawPayload, 'jpeg')).toBe(false);
 
     const descargaPng = await descargar(adminCentro, adjuntoPng.id);
     expect(descargaPng.statusCode).toBe(200);
     expect(descargaPng.headers['content-type']).toBe('image/png');
     expect(descargaPng.headers['content-disposition']).toContain(`.png"`);
-    expect((await sharp(descargaPng.rawPayload).metadata()).exif).toBeUndefined();
+    expect(formatoDeImagen(descargaPng.rawPayload)).toBe('png');
+    expect(tieneExif(descargaPng.rawPayload, 'png')).toBe(false);
     const descargaWebp = await descargar(adminCentro, adjuntoWebp.id);
     expect(descargaWebp.statusCode).toBe(200);
     expect(descargaWebp.headers['content-type']).toBe('image/webp');
@@ -312,8 +461,7 @@ describe.runIf(Boolean(binarios))('adjuntos privados de compras con MariaDB aisl
       [await (async () => { const jpeg = await jpegPrivado(); return jpeg.subarray(0, jpeg.length - 20); })(),
         'image/jpeg', 400, 'solicitud_invalida'],
       [await webpAnimado(), 'image/webp', 400, 'solicitud_invalida'],
-      [await sharp({ create: { width: MAXIMO_LADO_ADJUNTO + 1, height: 1, channels: 3, background: '#ffffff' } }).webp().toBuffer(),
-        'image/webp', 400, 'solicitud_invalida'],
+      [Buffer.from(MUESTRA_WEBP_LADO_EXCESIVO), 'image/webp', 400, 'solicitud_invalida'],
       [Buffer.from('GIF89a', 'ascii'), 'image/gif', 415, 'formato_no_admitido'],
     ];
     for (const [contenido, tipo, estado, codigo] of invalidos) {

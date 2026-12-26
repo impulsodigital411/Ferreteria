@@ -86,6 +86,7 @@ printf '%s\n' "$VERSION" > "$STAGING/.ferreteria-version"
 printf '%s\n' "$COMMIT" > "$STAGING/.ferreteria-commit"
 
 validar_configuracion_entorno "$STAGING" "$ENTORNO" "$RUNTIME"
+verificar_procesamiento_imagenes "$STAGING" "$ENTORNO" true
 PUERTO="$(resolver_puerto_salud "$STAGING" "$ENTORNO")"
 
 mv -T -- "$STAGING" "$RELEASE_DESTINO"

@@ -21,6 +21,7 @@ RELEASE="$(resolver_release_activo "$RUNTIME")" \
   || error "No hay una versión activa; ejecutar primero el despliegue"
 validar_release "$RELEASE"
 validar_configuracion_entorno "$RELEASE" "$ENTORNO" "$RUNTIME"
+verificar_procesamiento_imagenes "$RELEASE" "$ENTORNO"
 
 PUERTO="$(resolver_puerto_salud "$RELEASE" "$ENTORNO")"
 

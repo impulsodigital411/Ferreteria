@@ -80,6 +80,24 @@ describe('configuración de MariaDB', () => {
     },
   );
 
+  it('configura el procesador de imágenes y su tiempo máximo', () => {
+    expect(cargarConfiguracion({}, archivo).procesamientoImagenes)
+      .toEqual({ procesador: 'sharp', tiempoMaximoMs: 20000 });
+    expect(cargarConfiguracion({
+      FERRETERIA_PROCESADOR_IMAGENES: ' ImageMagick ',
+      FERRETERIA_IMAGENES_TIEMPO_MAXIMO_MS: '15000',
+    }, archivo).procesamientoImagenes).toEqual({ procesador: 'imagemagick', tiempoMaximoMs: 15000 });
+  });
+
+  it.each([
+    { FERRETERIA_PROCESADOR_IMAGENES: 'vips' },
+    { FERRETERIA_IMAGENES_TIEMPO_MAXIMO_MS: '99' },
+    { FERRETERIA_IMAGENES_TIEMPO_MAXIMO_MS: '60001' },
+    { FERRETERIA_IMAGENES_TIEMPO_MAXIMO_MS: 'invalido' },
+  ])('rechaza la configuración de imágenes %j', (valores) => {
+    expect(() => cargarConfiguracion(valores, archivo)).toThrow();
+  });
+
   it('rechaza la superposición entre la interfaz pública y los adjuntos privados', () => {
     expect(() => cargarConfiguracion({
       FERRETERIA_INTERFAZ_DIR: interfaz,

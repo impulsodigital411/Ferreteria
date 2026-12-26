@@ -36,6 +36,13 @@ export type ConfiguracionInterfaz = {
   directorio: string | null;
 };
 
+export type ProcesadorImagenes = 'sharp' | 'imagemagick';
+
+export type ConfiguracionProcesamientoImagenes = {
+  procesador: ProcesadorImagenes;
+  tiempoMaximoMs: number;
+};
+
 export type ConfiguracionServidor = {
   puerto: number;
   host: string;
@@ -46,6 +53,7 @@ export type ConfiguracionServidor = {
   acceso: ConfiguracionAcceso;
   almacenamientoAdjuntos: ConfiguracionAlmacenamientoAdjuntos;
   interfaz: ConfiguracionInterfaz;
+  procesamientoImagenes: ConfiguracionProcesamientoImagenes;
 };
 
 export type ConfiguracionAcceso = {
@@ -153,6 +161,23 @@ function leerVersion(archivo: string | URL): string {
   }
 }
 
+export function cargarConfiguracionProcesamientoImagenes(
+  entorno: NodeJS.ProcessEnv = process.env,
+): ConfiguracionProcesamientoImagenes {
+  const valorProcesador = entorno.FERRETERIA_PROCESADOR_IMAGENES;
+  const procesador = (valorProcesador ?? 'sharp').trim().toLowerCase();
+  if (procesador !== 'sharp' && procesador !== 'imagemagick') {
+    throw new Error('FERRETERIA_PROCESADOR_IMAGENES debe ser sharp o imagemagick');
+  }
+
+  const tiempoMaximoMs = leerEnteroPositivo(entorno.FERRETERIA_IMAGENES_TIEMPO_MAXIMO_MS ?? '20000', 60_000);
+  if (!tiempoMaximoMs || tiempoMaximoMs < 100) {
+    throw new Error('FERRETERIA_IMAGENES_TIEMPO_MAXIMO_MS debe estar entre 100 y 60000');
+  }
+
+  return { procesador, tiempoMaximoMs };
+}
+
 export function cargarConfiguracion(
   entorno: NodeJS.ProcessEnv = process.env,
   archivoLocal: string | URL = new URL('../../../../.env.local', import.meta.url),
@@ -179,6 +204,7 @@ export function cargarConfiguracion(
 
   const interfaz = cargarInterfaz(entorno);
   const almacenamientoAdjuntos = cargarAlmacenamientoAdjuntos(entorno);
+  const procesamientoImagenes = cargarConfiguracionProcesamientoImagenes(entorno);
   if (interfaz.directorio && (estaDentro(interfaz.directorio, almacenamientoAdjuntos.directorio)
     || estaDentro(almacenamientoAdjuntos.directorio, interfaz.directorio))) {
     throw new Error('La interfaz pública y el almacenamiento de adjuntos no deben superponerse');
@@ -194,5 +220,6 @@ export function cargarConfiguracion(
     acceso: { duracionMaximaMinutos, inactividadMinutos, cookieSegura: cookieSegura === 'true' || origen.protocol === 'https:' },
     almacenamientoAdjuntos,
     interfaz,
+    procesamientoImagenes,
   };
 }

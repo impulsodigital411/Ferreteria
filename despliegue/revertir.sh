@@ -23,6 +23,7 @@ RELEASE_ANTERIOR="$(resolver_release_por_enlace "$RUNTIME" "$RUNTIME/anterior")"
 ENLACE_ACTUAL="$(readlink -- "$RUNTIME/actual")"
 ENLACE_ANTERIOR="$(readlink -- "$RUNTIME/anterior")"
 validar_release "$RELEASE_ANTERIOR"
+verificar_procesamiento_imagenes "$RELEASE_ANTERIOR" "$ENTORNO"
 [ "$RELEASE_ACTUAL" != "$RELEASE_ANTERIOR" ] || error "La versión anterior coincide con la activa"
 
 if ! FERRETERIA_RUNTIME="$RUNTIME" FERRETERIA_ENTORNO="$ENTORNO" \

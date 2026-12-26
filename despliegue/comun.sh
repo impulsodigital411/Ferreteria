@@ -154,3 +154,23 @@ validar_configuracion_entorno() {
     error "FERRETERIA_ADJUNTOS_DIR debe ser un directorio absoluto existente y fuera de releases"
   fi
 }
+
+verificar_procesamiento_imagenes() {
+  local release="$1" archivo="$2" exigir="${3:-false}" salida
+  local comprobador="$release/aplicacion/servidor/dist/modulos/compras/comprobar-imagenes.js"
+  if [ ! -f "$comprobador" ]; then
+    if [ "$exigir" = "true" ]; then
+      error "El release no incluye la comprobación del procesador de imágenes"
+    fi
+    return 0
+  fi
+
+  if ! salida="$(
+    cd "$release" || exit 1
+    ulimit -c 0 2>/dev/null || true
+    DOTENV_CONFIG_PATH="$archivo" node "$comprobador" 2>&1
+  )"; then
+    error "El procesador de imágenes no es compatible en este servidor; no se modificó la versión activa. ${salida}"
+  fi
+  informar "$salida"
+}
