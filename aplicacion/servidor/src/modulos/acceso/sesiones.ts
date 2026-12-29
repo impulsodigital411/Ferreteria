@@ -131,11 +131,20 @@ export function crearServicioSesiones(conexion: ConexionBaseDatos, configuracion
       LOCK IN SHARE MODE`, [usuarioId, sucursalId]);
     if (!asignacion) throw new ErrorHttp(403);
 
-    const { affectedRows } = await consultar<{ affectedRows: number }>(`
-      UPDATE sesiones SET sucursal_activa_id = CAST(? AS UNSIGNED), sucursal_activa_desde = UTC_TIMESTAMP(6)
-      WHERE token_hash = ? AND usuario_id = CAST(? AS UNSIGNED) AND revocada_en IS NULL
-        AND expira_en > UTC_TIMESTAMP(6) AND TIMESTAMPADD(MINUTE, ?, creada_en) > UTC_TIMESTAMP(6)`,
-    [sucursalId, huella, usuarioId, duracionMaximaMinutos]);
+    let affectedRows: number;
+    try {
+      ({ affectedRows } = await consultar<{ affectedRows: number }>(`
+        UPDATE sesiones SET sucursal_activa_id = CAST(? AS UNSIGNED), sucursal_activa_desde = UTC_TIMESTAMP(6)
+        WHERE token_hash = ? AND usuario_id = CAST(? AS UNSIGNED) AND revocada_en IS NULL
+          AND expira_en > UTC_TIMESTAMP(6) AND TIMESTAMPADD(MINUTE, ?, creada_en) > UTC_TIMESTAMP(6)`,
+      [sucursalId, huella, usuarioId, duracionMaximaMinutos]));
+    } catch (error) {
+      if (error && typeof error === 'object'
+        && (('errno' in error && error.errno === 1048) || ('code' in error && error.code === 'ER_BAD_NULL_ERROR'))) {
+        throw new ErrorHttp(409);
+      }
+      throw error;
+    }
     if (affectedRows !== 1) throw new ErrorHttp(401);
 
     const fila = await leerSesionActiva(consultar, huella, duracionMaximaMinutos);

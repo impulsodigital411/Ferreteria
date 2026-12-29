@@ -96,6 +96,11 @@ aplicacion/
           rutas-configuraciones.ts
           configuraciones.ts
           valores.ts
+        cajas/
+          comunes.ts
+          cajas.ts
+          rutas-cajas.ts
+          cajas.test.ts
         proveedores/
           rutas-proveedores.ts
           proveedores.ts
@@ -209,7 +214,7 @@ tsconfig.base.json
 - `aplicacion/servidor/src/modulos/usuarios/` y `modulos/perfiles/` gestionan cuentas, perfiles personalizados y reglas explícitas de permisos. `servicios/administrador-operativo.ts` protege el acceso del último administrador en flujos de cuentas y de sedes. [Usuarios y perfiles](usuarios.md).
 - `aplicacion/servidor/src/modulos/sucursales/` y `modulos/configuraciones/` gestionan sedes y asignaciones, el cambio de sucursal de una sesión y la configuración por ámbito. [Sucursales](sucursales.md) y [configuración](configuracion.md).
 - `aplicacion/servidor/src/modulos/proveedores/` administra la ficha de proveedores y consulta su historial de ingresos por sucursal activa y fechas, con ocultamiento de costos sin `costos.consultar`. [Proveedores e historial](proveedores.md).
-- `aplicacion/servidor/src/modulos/compras/` registra recepciones idempotentes con validación de catálogo, conversiones exactas, lotes, movimientos, existencias, conciliación de saldos y auditoría, y administra adjuntos privados con `adjuntos-almacenamiento.ts` (clave aleatoria, escritura atómica y verificación de hash), `procesamiento-imagenes.ts` (cola, tiempo máximo y selección de procesador), `procesador-sharp.ts`, `procesador-imagemagick.ts`, `reglas-imagenes.ts`, `muestras-imagenes.ts`, `comprobar-imagenes.ts` (preflight) y `adjuntos.ts` (transacción, permisos, auditoría y descarga). `modulos/inventario/` conserva la consulta de lotes y agrega existencias por sucursal, stock mínimo, ajustes trazables, movimientos y conteos iniciales conciliables; `modulos/precios/` administra precios generales y excepciones locales con versión e historial, sugerencias por margen y ajustes masivos con vista previa, idempotencia y concurrencia. `infraestructura/decimales.ts` centraliza la aritmética decimal exacta. [Compras, lotes y adjuntos](compras.md) · [Inventario](inventario.md) · [Precios](precios.md).
+- `aplicacion/servidor/src/modulos/compras/` registra recepciones idempotentes con validación de catálogo, conversiones exactas, lotes, movimientos, existencias, conciliación de saldos y auditoría, y administra adjuntos privados con `adjuntos-almacenamiento.ts` (clave aleatoria, escritura atómica y verificación de hash), `procesamiento-imagenes.ts` (cola, tiempo máximo y selección de procesador), `procesador-sharp.ts`, `procesador-imagemagick.ts`, `reglas-imagenes.ts`, `muestras-imagenes.ts`, `comprobar-imagenes.ts` (preflight) y `adjuntos.ts` (transacción, permisos, auditoría y descarga). `modulos/inventario/` conserva la consulta de lotes y agrega existencias por sucursal, stock mínimo, ajustes trazables, movimientos y conteos iniciales conciliables; `modulos/precios/` administra precios generales y excepciones locales con versión e historial, sugerencias por margen y ajustes masivos con vista previa, idempotencia y concurrencia; `modulos/cajas/` administra cajas, sesiones, movimientos manuales, resumen por medio, arqueos y cierre, y exporta el contrato transaccional para movimientos vinculados de venta y devolución. `infraestructura/decimales.ts` centraliza la aritmética decimal exacta. [Compras, lotes y adjuntos](compras.md) · [Inventario](inventario.md) · [Precios](precios.md) · [Cajas](cajas.md).
 - `aplicacion/interfaz/src/punto-entrada.tsx`: montaje React y carga de estilos.
 - `aplicacion/interfaz/src/Aplicacion.tsx` monta la interfaz de administración y mantiene el contexto de sesión. [Interfaz administrativa](interfaz.md).
 - `aplicacion/interfaz/src/modulos/` reúne las pantallas de acceso, usuarios, perfiles, permisos, sucursales, configuraciones, proveedores, compras e inventario. `servicios/api.ts` centraliza las solicitudes y la consulta de salud que muestra versión y commit en la barra lateral. [Interfaz administrativa](interfaz.md).
@@ -250,6 +255,8 @@ El 25/12/2026 se incorporó la publicación de la interfaz compilada desde Fasti
 
 El 28/12/2026 se actualizó el esquema y las pruebas de ventas y caja sobre la migración 007. `npm run compilar` compiló sin errores y la suite completa del servidor aprobó 136 pruebas en MariaDB 10.4.32 aislada, incluidas las siete de integridad de ventas y caja y las cuatro de instalación limpia y actualización incremental. [Evidencia de base de datos](base_datos.md#pruebas-ejecutadas).
 
+Ese mismo día se incorporó la API de cajas con administración, apertura, movimientos manuales, resumen, arqueos y cierre. `npm run compilar` compiló servidor e interfaz sin errores y `npm run pruebas` aprobó 141 pruebas del servidor y 4 de la interfaz. Las cinco pruebas nuevas usaron MariaDB 10.4.32 aislada y la migración 007 no se aplicó a la base compartida. [Evidencia de cajas](cajas.md#errores-y-pruebas).
+
 ## Compatibilidad y auditoría de Vitest
 
 - El proyecto mantiene `engines.node: ">=20.19.0"`. Vitest 4.1.12 declara Node.js 20, 22 o 24 en adelante y admite Vite 6. `npm ls` confirmó que los dos workspaces comparten Vitest 4.1.12 y Vite 6.4.6. La ejecución se verificó en Node.js 24.12.0 LTS. [Vitest 4.1.12](https://github.com/vitest-dev/vitest/releases/tag/v4.1.12).
@@ -257,5 +264,5 @@ El 28/12/2026 se actualizó el esquema y las pruebas de ventas y caja sobre la m
 
 ## Límites
 
-- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, adjuntos privados de compra, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos. La interfaz cubre administración, proveedores, compras e inventario; quedan pendientes las pantallas de productos, precios, ventas y cajas. La migración 007 dejó preparado el esquema de ventas y caja con sus reglas ratificadas, pero sus servicios, rutas y pantallas aún no están implementados. El puente PHP se conserva como legado y no integra la publicación vigente.
-- La API de administración requiere la migración 005 y la de proveedores, compras, inventario y precios requiere además la 006. La implementación de ventas y caja requerirá la 007. [Esquema y actualización incremental](base_datos.md#actualización-incremental).
+- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, adjuntos privados de compra, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos, y administración de cajas, sesiones, movimientos manuales, resumen, arqueos y cierre. La interfaz cubre administración, proveedores, compras e inventario; quedan pendientes las pantallas de productos, precios, ventas y cajas. La API de cajas expone el contrato transaccional para movimientos vinculados, pero los servicios, rutas y pantallas de ventas, pagos y devoluciones aún no están implementados. El puente PHP se conserva como legado y no integra la publicación vigente.
+- La API de administración requiere la migración 005; proveedores, compras, inventario y precios requieren además la 006; cajas requiere la 007. Las rutas de ventas, pagos y devoluciones requerirán ese mismo incremento cuando se implementen. [Esquema y actualización incremental](base_datos.md#actualización-incremental).

@@ -77,7 +77,7 @@ La [migración 004](../../database/migraciones/004_cargar_perfiles_y_permisos.sq
 | `caja.cerrar` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
 | `caja.registrar_movimiento` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
 
-El cobro se autoriza en la sucursal activa. La consulta de stock externo del Vendedor exige una asignación vigente y la configuración del negocio habilitada. La API de inventario aplica estas claves: `inventario.consultar` para existencias, lotes y movimientos; `inventario.consultar_otras_sucursales` para otra sede; e `inventario.ajustar` para mínimos, ajustes y conteos iniciales. El vendedor prepara ventas según sus permisos y la autorización de cobro es independiente. Las rutas de ventas y caja aplicarán estas claves cuando se implementen.
+El cobro se autoriza en la sucursal activa. La consulta de stock externo del Vendedor exige una asignación vigente y la configuración del negocio habilitada. La API de inventario aplica estas claves: `inventario.consultar` para existencias, lotes y movimientos; `inventario.consultar_otras_sucursales` para otra sede; e `inventario.ajustar` para mínimos, ajustes y conteos iniciales. El vendedor prepara ventas según sus permisos y la autorización de cobro es independiente. La API de [cajas](cajas.md) ya aplica `caja.abrir`, `caja.cerrar` y `caja.registrar_movimiento`; la administración de cajas usa `configuraciones.editar` y la lectura admite esa clave o cualquiera de las claves de caja, incluida `caja.cobrar`. Las rutas de ventas y devoluciones aún no existen.
 
 ## Claves de inventario
 
@@ -98,7 +98,7 @@ El servicio de [precios](precios.md) comprueba `precios.ajustar_masivo` y ademá
 |---|---|
 | Sucursal activa | `ventas.anular`, `ventas.devolver`, `ventas.ajustar_total`, `caja.abrir`, `caja.cerrar`, `caja.registrar_movimiento`. |
 
-`ventas.ajustar_total` habilita los descuentos y recargos simples sobre el total. El vendedor prepara la venta según sus permisos y el cobro se autoriza con `caja.cobrar` de forma independiente. Las claves de ventas y caja están inicialmente disponibles para el Administrador y son delegables; las acciones reservadas del Administrador de sistema mantienen su restricción. Las rutas de ventas y caja aún no existen y los permisos de consulta o resumen quedan en los [detalles pendientes](../analisis/acuerdos_alcance.md#detalles-técnicos-pendientes).
+`ventas.ajustar_total` habilita los descuentos y recargos simples sobre el total. El vendedor prepara la venta según sus permisos y el cobro se autoriza con `caja.cobrar` de forma independiente. Las claves de ventas y caja están inicialmente disponibles para el Administrador y son delegables; las acciones reservadas del Administrador de sistema mantienen su restricción. La API de [cajas](cajas.md) ya aplica `caja.abrir`, `caja.cerrar` y `caja.registrar_movimiento`; la lectura admite además `caja.cobrar` y la administración de cajas reutiliza `configuraciones.editar`. Las rutas de ventas, cobros y devoluciones aún no existen y los permisos de consulta o resumen quedan en los [detalles pendientes](../analisis/acuerdos_alcance.md#detalles-técnicos-pendientes).
 
 ## Pruebas locales
 
@@ -111,3 +111,5 @@ El 21/12/2026, las pruebas de precios verificaron las concesiones explícitas de
 El 25/12/2026 `npm run compilar:servidor` compiló sin errores y la prueba focalizada de `permisos.test.ts` aprobó 13 pruebas. Se verificaron las capacidades limitadas y de Administrador, las concesiones y denegaciones individuales, la composición de `comprasAdjuntos`, el recálculo al cambiar de sucursal y la denegación de `inventario.consultar` sin afectar `inventario.ajustar`.
 
 El 28/12/2026 la instalación limpia y la actualización aislada con `007` coincidieron en 33 permisos y 15 concesiones de perfil; las seis claves nuevas de ventas y caja quedaron sin concesiones predeterminadas. La suite completa del servidor aprobó 136 pruebas en MariaDB 10.4.32 aislada. [Pruebas de migraciones](base_datos.md#pruebas-ejecutadas).
+
+Ese mismo día, las pruebas de la API de cajas verificaron la administración con `configuraciones.editar`, la lectura con las claves de caja, la apertura con `caja.abrir`, los movimientos con `caja.registrar_movimiento`, los arqueos y el cierre con `caja.cerrar`, la denegación sin permiso y el aislamiento por sucursal. La suite completa del servidor aprobó 141 pruebas en MariaDB 10.4.32 aislada. [Evidencia de cajas](cajas.md#errores-y-pruebas).

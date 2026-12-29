@@ -4,7 +4,7 @@ import { esClavePermiso, esEfectoPermiso, type ClavePermiso, type EfectoPermiso 
 import { CLAVE_STOCK_EXTERNO } from '../modulos/configuraciones/valores.js';
 
 const entidades = ['perfil', 'usuario', 'sucursal', 'configuracion', 'proveedor', 'compra', 'adjunto_compra', 'existencia',
-  'movimiento_inventario', 'conteo_inicial', 'precio', 'venta', 'caja'] as const;
+  'movimiento_inventario', 'conteo_inicial', 'precio', 'venta', 'caja', 'sesion_caja', 'movimiento_caja', 'arqueo_caja'] as const;
 const operaciones = ['alta', 'edicion', 'desactivacion', 'asignacion', 'revocacion', 'cambio_sucursal', 'configuracion',
   'consulta', 'descarga'] as const;
 const camposAuditables = ['nombre', 'nombreUsuario', 'perfilId', 'activo', 'activa', 'credencial', 'codigo', 'descripcion',

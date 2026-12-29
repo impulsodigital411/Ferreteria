@@ -32,6 +32,7 @@ El MVP `0.0.1` incluye comprobantes internos de venta y tiene presentación prev
 - [Compras, recepción y lotes](documentacion/sistema/compras.md)
 - [Inventario por sucursal, ajustes y conteos iniciales](documentacion/sistema/inventario.md)
 - [Precios, márgenes y ajustes masivos](documentacion/sistema/precios.md)
+- [Cajas y sesiones de caja](documentacion/sistema/cajas.md)
 - [Interfaz administrativa](documentacion/sistema/interfaz.md)
 - [Estructura técnica](documentacion/sistema/estructura.md)
 - [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
@@ -43,7 +44,7 @@ Las reglas de trabajo y el plan de entregas guían el desarrollo. Registrar cada
 
 ## Base técnica local (Node.js + Fastify + React)
 
-El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, permisos, sucursales, configuración, proveedores e historial de ingresos, compras con adjuntos privados e inventario con existencias, lotes, movimientos, stock mínimo, ajustes y conteos iniciales. La API incorpora además precios generales y locales, historial, sugerencias por margen y ajustes masivos con vista previa; las pantallas de productos, precios, ventas y cajas quedan pendientes. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md) · [Compras, lotes y adjuntos](documentacion/sistema/compras.md) · [Inventario y conteos](documentacion/sistema/inventario.md) · [Precios y ajustes masivos](documentacion/sistema/precios.md).
+El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, permisos, sucursales, configuración, proveedores e historial de ingresos, compras con adjuntos privados e inventario con existencias, lotes, movimientos, stock mínimo, ajustes y conteos iniciales. La API incorpora además precios generales y locales, historial, sugerencias por margen y ajustes masivos con vista previa, y administración de cajas, sesiones, movimientos manuales, resumen por medio, arqueos y cierre; las pantallas de productos, precios, ventas y cajas quedan pendientes. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md) · [Compras, lotes y adjuntos](documentacion/sistema/compras.md) · [Inventario y conteos](documentacion/sistema/inventario.md) · [Precios y ajustes masivos](documentacion/sistema/precios.md) · [Cajas y sesiones](documentacion/sistema/cajas.md).
 
 ### Requisitos
 

@@ -17,6 +17,7 @@ import { registrarRutasProveedores } from './modulos/proveedores/rutas-proveedor
 import { registrarRutasCompras } from './modulos/compras/rutas-compras.js';
 import { registrarRutasInventario } from './modulos/inventario/rutas-inventario.js';
 import { registrarRutasPrecios } from './modulos/precios/rutas-precios.js';
+import { registrarRutasCajas } from './modulos/cajas/rutas-cajas.js';
 import { registrarInterfazEstatica } from './interfaz/archivos-estaticos.js';
 
 export async function construirServidor(configuracion = cargarConfiguracion()) {
@@ -67,6 +68,7 @@ export async function construirServidor(configuracion = cargarConfiguracion()) {
     { prefix: '/api/v1/compras' });
   await servidor.register(async modulo => registrarRutasInventario(modulo), { prefix: '/api/v1/inventario' });
   await servidor.register(async modulo => registrarRutasPrecios(modulo), { prefix: '/api/v1/precios' });
+  await servidor.register(async modulo => registrarRutasCajas(modulo), { prefix: '/api/v1/cajas' });
   if (configuracion.interfaz.directorio) {
     await registrarInterfazEstatica(servidor, configuracion.interfaz.directorio);
   }
