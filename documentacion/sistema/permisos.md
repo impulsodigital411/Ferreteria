@@ -42,8 +42,13 @@ Las escrituras administrativas bloquean primero la fila del perfil de sistema. L
 | `inventario` | `inventario.consultar` con la sede activa como destino |
 | `inventarioAjustar` | `inventario.ajustar` con la sede activa como destino |
 | `inventarioOtrasSucursales` | `inventario.consultar_otras_sucursales` con la sede activa como destino |
+| `cajas` | `configuraciones.editar` o alguna de `caja.cobrar`, `caja.abrir`, `caja.cerrar` y `caja.registrar_movimiento`, con la sede activa como destino |
+| `cajasAdministrar` | `configuraciones.editar` con la sede activa como destino |
+| `cajaAbrir` | `caja.abrir` con la sede activa como destino |
+| `cajaRegistrarMovimiento` | `caja.registrar_movimiento` con la sede activa como destino |
+| `cajaCerrar` | `caja.cerrar` con la sede activa como destino |
 
-Las banderas compuestas exigen todas sus solicitudes; `comprasAdjuntos` no se concede si falta `auditoria.consultar_avanzada`. La consulta de otra sede sigue exigiendo además una asignación vigente y la configuración habilitada al usarse. Las banderas se recalculan al cambiar la sucursal activa.
+Salvo `cajas`, que usa OR sobre las claves de lectura de caja, las banderas compuestas exigen todas sus solicitudes; `comprasAdjuntos` no se concede si falta `auditoria.consultar_avanzada`. La consulta de otra sede sigue exigiendo además una asignación vigente y la configuración habilitada al usarse. Las banderas se recalculan al cambiar la sucursal activa.
 
 ## Matriz inicial aprobada
 
@@ -98,7 +103,7 @@ El servicio de [precios](precios.md) comprueba `precios.ajustar_masivo` y ademá
 |---|---|
 | Sucursal activa | `ventas.anular`, `ventas.devolver`, `ventas.ajustar_total`, `caja.abrir`, `caja.cerrar`, `caja.registrar_movimiento`. |
 
-`ventas.ajustar_total` habilita los descuentos y recargos simples sobre el total. El vendedor prepara la venta según sus permisos y el cobro se autoriza con `caja.cobrar` de forma independiente. Las claves de ventas y caja están inicialmente disponibles para el Administrador y son delegables; las acciones reservadas del Administrador de sistema mantienen su restricción. La API de [cajas](cajas.md) ya aplica `caja.abrir`, `caja.cerrar` y `caja.registrar_movimiento`; la lectura admite además `caja.cobrar` y la administración de cajas reutiliza `configuraciones.editar`. Las rutas de ventas, cobros y devoluciones aún no existen y los permisos de consulta o resumen quedan en los [detalles pendientes](../analisis/acuerdos_alcance.md#detalles-técnicos-pendientes).
+`ventas.ajustar_total` habilita los descuentos y recargos simples sobre el total. El vendedor prepara la venta según sus permisos y el cobro se autoriza con `caja.cobrar` de forma independiente. Las claves de ventas y caja están inicialmente disponibles para el Administrador y son delegables; las acciones reservadas del Administrador de sistema mantienen su restricción. La API de [cajas](cajas.md) ya aplica `caja.abrir`, `caja.cerrar` y `caja.registrar_movimiento`; la lectura admite además `caja.cobrar` y la administración de cajas reutiliza `configuraciones.editar`. La interfaz de cajas usa `cajas` para mostrar el acceso, `cajasAdministrar` para alta, edición y baja lógica, y las banderas de acción para abrir, mover, arquear y cerrar, sin reemplazar la revalidación del servidor. Las rutas de ventas, cobros y devoluciones aún no existen y los permisos de consulta o resumen quedan en los [detalles pendientes](../analisis/acuerdos_alcance.md#detalles-técnicos-pendientes).
 
 ## Pruebas locales
 
@@ -113,3 +118,5 @@ El 25/12/2026 `npm run compilar:servidor` compiló sin errores y la prueba focal
 El 28/12/2026 la instalación limpia y la actualización aislada con `007` coincidieron en 33 permisos y 15 concesiones de perfil; las seis claves nuevas de ventas y caja quedaron sin concesiones predeterminadas. La suite completa del servidor aprobó 136 pruebas en MariaDB 10.4.32 aislada. [Pruebas de migraciones](base_datos.md#pruebas-ejecutadas).
 
 Ese mismo día, las pruebas de la API de cajas verificaron la administración con `configuraciones.editar`, la lectura con las claves de caja, la apertura con `caja.abrir`, los movimientos con `caja.registrar_movimiento`, los arqueos y el cierre con `caja.cerrar`, la denegación sin permiso y el aislamiento por sucursal. La suite completa del servidor aprobó 141 pruebas en MariaDB 10.4.32 aislada. [Evidencia de cajas](cajas.md#errores-y-pruebas).
+
+El 29/12/2026 `permisos.test.ts` aprobó 13 pruebas con las banderas de cajas: el Vendedor obtuvo `cajas` por `caja.cobrar`, Depósito no obtuvo ninguna, el Administrador obtuvo todas, conceder `configuraciones.editar` habilitó `cajasAdministrar` y denegarla individualmente lo deshabilitó sin quitar `cajas`; denegar `caja.registrar_movimiento` afectó solo esa bandera y denegar todas las claves de lectura y edición quitó `cajas`. La suite completa del servidor aprobó 141 pruebas en MariaDB 10.4.32 aislada y la interfaz aprobó 8, incluidas 4 de cajas con `fetch` simulado. La ejecución focalizada de Playwright de `cajas.spec.ts` aprobó 3 recorridos: comprobó que un Vendedor con lectura ve el detalle sin acciones de escritura y recibe 403 en altas, bajas, movimientos, arqueos y cierres; que un Vendedor con `caja.abrir` abre desde la interfaz y mantiene el mismo rechazo en las demás escrituras; y que Depósito no ve el acceso ni obtiene la lectura. [Evidencia de cajas](cajas.md#errores-y-pruebas).

@@ -150,6 +150,7 @@ aplicacion/
     playwright.config.ts
     pruebas-extremo-a-extremo/
       administracion.spec.ts
+      cajas.spec.ts
     src/
       Aplicacion.prueba.tsx
       Aplicacion.tsx
@@ -189,6 +190,12 @@ aplicacion/
           Movimientos.tsx
           Ajustes.tsx
           Conteos.tsx
+        cajas/
+          Cajas.tsx
+          SesionesCaja.tsx
+          DetalleSesion.tsx
+          comunes.ts
+          Cajas.prueba.tsx
       servicios/
         api.ts
       utilidades/
@@ -217,11 +224,12 @@ tsconfig.base.json
 - `aplicacion/servidor/src/modulos/compras/` registra recepciones idempotentes con validación de catálogo, conversiones exactas, lotes, movimientos, existencias, conciliación de saldos y auditoría, y administra adjuntos privados con `adjuntos-almacenamiento.ts` (clave aleatoria, escritura atómica y verificación de hash), `procesamiento-imagenes.ts` (cola, tiempo máximo y selección de procesador), `procesador-sharp.ts`, `procesador-imagemagick.ts`, `reglas-imagenes.ts`, `muestras-imagenes.ts`, `comprobar-imagenes.ts` (preflight) y `adjuntos.ts` (transacción, permisos, auditoría y descarga). `modulos/inventario/` conserva la consulta de lotes y agrega existencias por sucursal, stock mínimo, ajustes trazables, movimientos y conteos iniciales conciliables; `modulos/precios/` administra precios generales y excepciones locales con versión e historial, sugerencias por margen y ajustes masivos con vista previa, idempotencia y concurrencia; `modulos/cajas/` administra cajas, sesiones, movimientos manuales, resumen por medio, arqueos y cierre, y exporta el contrato transaccional para movimientos vinculados de venta y devolución. `infraestructura/decimales.ts` centraliza la aritmética decimal exacta. [Compras, lotes y adjuntos](compras.md) · [Inventario](inventario.md) · [Precios](precios.md) · [Cajas](cajas.md).
 - `aplicacion/interfaz/src/punto-entrada.tsx`: montaje React y carga de estilos.
 - `aplicacion/interfaz/src/Aplicacion.tsx` monta la interfaz de administración y mantiene el contexto de sesión. [Interfaz administrativa](interfaz.md).
-- `aplicacion/interfaz/src/modulos/` reúne las pantallas de acceso, usuarios, perfiles, permisos, sucursales, configuraciones, proveedores, compras e inventario. `servicios/api.ts` centraliza las solicitudes y la consulta de salud que muestra versión y commit en la barra lateral. [Interfaz administrativa](interfaz.md).
+- `aplicacion/interfaz/src/modulos/` reúne las pantallas de acceso, usuarios, perfiles, permisos, sucursales, configuraciones, proveedores, compras, inventario y cajas. `servicios/api.ts` centraliza las solicitudes, los tipos de cajas y la consulta de salud que muestra versión y commit en la barra lateral. [Interfaz administrativa](interfaz.md).
+- `aplicacion/interfaz/src/modulos/cajas/` integra la administración de cajas, el selector y listado de sesiones, el resumen por medio, el historial de movimientos y los modales de movimiento manual, arqueo y cierre. Usa las capacidades de caja, `claveIdempotencia` y aritmética `BigInt` para la diferencia de arqueo; `Cajas.prueba.tsx` simula la API con `fetch`. [Interfaz de cajas](cajas.md#interfaz-administrativa).
 - `aplicacion/interfaz/src/componentes/ui/tarjeta.tsx`: componente base estilo shadcn/ui.
 - `aplicacion/interfaz/src/utilidades/utilidades.ts`: utilitario `combinarClases` (`clsx` + `tailwind-merge`).
 - `aplicacion/interfaz/src/Aplicacion.prueba.tsx` verifica acceso inicial, controles de lista y el tratamiento de errores HTTP.
-- `aplicacion/interfaz/pruebas-extremo-a-extremo/administracion.spec.ts` ejecuta los recorridos de administración en Chromium contra Fastify y MariaDB temporal. [Pruebas y capturas](interfaz.md#pruebas-y-capturas).
+- `aplicacion/interfaz/pruebas-extremo-a-extremo/administracion.spec.ts` ejecuta los recorridos de administración en Chromium contra Fastify y MariaDB temporal. `cajas.spec.ts` valida en una instancia aislada propia el ciclo de caja, los permisos y el aislamiento por sucursal. [Pruebas y capturas](interfaz.md#pruebas-y-capturas).
 
 ## Configuración local (sin secretos)
 
@@ -257,6 +265,10 @@ El 28/12/2026 se actualizó el esquema y las pruebas de ventas y caja sobre la m
 
 Ese mismo día se incorporó la API de cajas con administración, apertura, movimientos manuales, resumen, arqueos y cierre. `npm run compilar` compiló servidor e interfaz sin errores y `npm run pruebas` aprobó 141 pruebas del servidor y 4 de la interfaz. Las cinco pruebas nuevas usaron MariaDB 10.4.32 aislada y la migración 007 no se aplicó a la base compartida. [Evidencia de cajas](cajas.md#errores-y-pruebas).
 
+El 29/12/2026 se incorporó la interfaz de cajas. `npm run compilar` aprobó ambos workspaces; la suite del servidor aprobó 141 pruebas en MariaDB 10.4.32 aislada y la de interfaz 8, incluidas 4 de cajas con `fetch` simulado. La migración 007 no se aplicó a la base compartida. [Evidencia de cajas](cajas.md#errores-y-pruebas).
+
+Ese mismo día, la ejecución focalizada de Playwright de `cajas.spec.ts` aprobó 3 recorridos en Chromium con Fastify real y MariaDB 10.4 aislada: ciclo completo de caja con arqueo y cierre, permisos de lectura, apertura y operación con respuestas 403, y aislamiento por sucursal con respuestas 404. La suite Playwright completa no se volvió a ejecutar. [Evidencia de cajas](cajas.md#errores-y-pruebas).
+
 ## Compatibilidad y auditoría de Vitest
 
 - El proyecto mantiene `engines.node: ">=20.19.0"`. Vitest 4.1.12 declara Node.js 20, 22 o 24 en adelante y admite Vite 6. `npm ls` confirmó que los dos workspaces comparten Vitest 4.1.12 y Vite 6.4.6. La ejecución se verificó en Node.js 24.12.0 LTS. [Vitest 4.1.12](https://github.com/vitest-dev/vitest/releases/tag/v4.1.12).
@@ -264,5 +276,5 @@ Ese mismo día se incorporó la API de cajas con administración, apertura, movi
 
 ## Límites
 
-- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, adjuntos privados de compra, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos, y administración de cajas, sesiones, movimientos manuales, resumen, arqueos y cierre. La interfaz cubre administración, proveedores, compras e inventario; quedan pendientes las pantallas de productos, precios, ventas y cajas. La API de cajas expone el contrato transaccional para movimientos vinculados, pero los servicios, rutas y pantallas de ventas, pagos y devoluciones aún no están implementados. El puente PHP se conserva como legado y no integra la publicación vigente.
+- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, adjuntos privados de compra, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos, y administración de cajas, sesiones, movimientos manuales, resumen, arqueos y cierre. La interfaz cubre administración, proveedores, compras, inventario y cajas; quedan pendientes las pantallas de productos, precios, ventas, pagos, devoluciones y comprobantes. La API de cajas expone el contrato transaccional para movimientos vinculados, pero los servicios, rutas y pantallas de ventas, pagos y devoluciones aún no están implementados. El puente PHP se conserva como legado y no integra la publicación vigente.
 - La API de administración requiere la migración 005; proveedores, compras, inventario y precios requieren además la 006; cajas requiere la 007. Las rutas de ventas, pagos y devoluciones requerirán ese mismo incremento cuando se implementen. [Esquema y actualización incremental](base_datos.md#actualización-incremental).

@@ -139,6 +139,10 @@ textarea { resize: vertical; }
 .linea-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .linea-cabecera .ayuda-inline { min-width: 0; line-height: 1.35; }
 .linea-cabecera .boton { width: 34px; min-height: 36px; flex: none; padding: 0; }
+.acciones-caja { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.detalle-panel { display: grid; gap: 14px; padding: 4px 21px 21px; }
+.detalle-panel .tabla-contenedor { overflow: auto; border: 1px solid var(--color-borde-suave); border-radius: 10px; }
+.subtitulo-panel { margin: 0; font-size: 15px; font-weight: 720; }
 .resultado-ajuste { display: grid; gap: 12px; padding: 4px 21px 21px; }
 .resultado-ajuste h3 { margin: 0; font-size: 15px; font-weight: 720; }
 .resultado-ajuste .tabla-contenedor { overflow: auto; border: 1px solid var(--color-borde-suave); border-radius: 10px; }
@@ -263,7 +267,8 @@ textarea { resize: vertical; }
   .permisos-lista li { flex-wrap: wrap; }
   .permisos-lista select { width: 100%; }
   .modal-cabecera, .modal-cuerpo { padding-inline: 15px; }
-  .nota-panel, .resultado-ajuste { padding-inline: 13px; }
+  .nota-panel, .resultado-ajuste, .detalle-panel { padding-inline: 13px; }
+  .acciones-caja { justify-content: flex-start; }
   .filtro-campo { flex: 1 1 135px; }
   .filtros-compra .busqueda { width: 100%; }
   .notificacion { right: 12px; bottom: 12px; max-width: calc(100% - 24px); }

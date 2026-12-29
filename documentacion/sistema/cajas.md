@@ -1,6 +1,6 @@
 # Cajas y sesiones de caja
 
-`aplicacion/servidor/src/modulos/cajas/` implementa la administración de cajas, las sesiones de caja, los movimientos manuales, el resumen por medio, los arqueos y el cierre inmutable. Usa las tablas de caja y movimientos de la migración [007](base_datos.md#actualización-incremental), el motor de [permisos](permisos.md), la [auditoría transaccional](auditoria.md) y la aritmética exacta de `infraestructura/decimales.ts`. No incluye ventas, pagos, devoluciones, interfaz gráfica ni impresión de comprobantes.
+`aplicacion/servidor/src/modulos/cajas/` implementa la administración de cajas, las sesiones de caja, los movimientos manuales, el resumen por medio, los arqueos y el cierre inmutable. `aplicacion/interfaz/src/modulos/cajas/` provee la interfaz administrativa correspondiente. Usa las tablas de caja y movimientos de la migración [007](base_datos.md#actualización-incremental), el motor de [permisos](permisos.md), la [auditoría transaccional](auditoria.md) y la aritmética exacta de `infraestructura/decimales.ts`. No incluye ventas, pagos, devoluciones ni impresión de comprobantes.
 
 ## Ubicación y responsabilidades
 
@@ -35,7 +35,21 @@ Todas las rutas requieren sesión vigente, sucursal activa y `X-Proteccion-CSRF:
 | `POST /api/v1/cajas/:cajaId/sesiones/:id/arqueos` | `caja.cerrar` | `medio`, `montoDeclarado`, `motivo` opcional y clave idempotente | 201 con el arqueo. |
 | `POST /api/v1/cajas/:cajaId/sesiones/:id/cierre` | `caja.cerrar` | `montoDeclarado` y clave idempotente | 200 con la sesión cerrada. |
 
-La lectura de caja se permite con `configuraciones.editar` o con alguna de `caja.cobrar`, `caja.abrir`, `caja.cerrar` y `caja.registrar_movimiento`. La administración de cajas usa `configuraciones.editar` en lugar de una clave nueva; no se agregaron permisos al catálogo. `caja.cobrar` habilita la lectura, pero el cobro se implementará con el contrato reutilizable de movimientos vinculados.
+La lectura de caja se permite con `configuraciones.editar` o con alguna de `caja.cobrar`, `caja.abrir`, `caja.cerrar` y `caja.registrar_movimiento`. La administración de cajas usa `configuraciones.editar` en lugar de una clave nueva; no se agregaron permisos al catálogo. `GET /api/v1/acceso/contexto` expone `cajas` (cualquiera de las claves de lectura), `cajasAdministrar` (`configuraciones.editar`), `cajaAbrir`, `cajaRegistrarMovimiento` y `cajaCerrar`, todas con la sede activa. `caja.cobrar` habilita la lectura, pero el cobro se implementará con el contrato reutilizable de movimientos vinculados.
+
+## Interfaz administrativa
+
+La sección `Cajas` del menú se muestra con la capacidad `cajas` y se monta desde `Aplicacion.tsx`; el módulo se ubica en `aplicacion/interfaz/src/modulos/cajas/`.
+
+| Archivo | Responsabilidad |
+|---|---|
+| `Cajas.tsx` | Pestañas Cajas y Sesiones; listado con búsqueda, filtro de estado y paginación; alta, edición, baja lógica y reactivación condicionadas por `cajasAdministrar`; navegación a sesiones y detalle. |
+| `SesionesCaja.tsx` | Selector de caja, listado paginado con filtro de estado y apertura de sesión condicionada por `cajaAbrir`. |
+| `DetalleSesion.tsx` | Resumen y totales por medio, historial de movimientos filtrable y paginado, y modales de movimiento manual, arqueo y cierre según `cajaRegistrarMovimiento` y `cajaCerrar`. |
+| `comunes.ts` | Etiquetas de medios, tipos y orígenes; `aCentavos` y `formatearCentavos` con `BigInt` para previsualizar diferencias sin coma flotante. |
+| `Cajas.prueba.tsx` | Cuatro pruebas Vitest con `fetch` simulado: lectura limitada, conflicto al desactivar y reactivación, reintento de alta y ciclo de apertura, movimiento, arqueo con diferencia y cierre. |
+
+La interfaz consume las rutas reales mediante `servicios/api.ts`, reutiliza `controles.tsx`, `operaciones.ts` y `utilidades.ts`, y adapta las clases nuevas `.acciones-caja`, `.detalle-panel` y `.subtitulo-panel` en `estilos.css`. No agrega dependencias, variables de entorno ni secretos. Cada modal genera una clave con `claveIdempotencia` al abrirse y la conserva en los reintentos de esa operación; al reabrirlo se genera otra. La validación del navegador acompaña a la del servidor: el motivo de arqueo es obligatorio cuando la diferencia no es cero y el servidor sigue siendo la autoridad de permisos, reglas y conflictos. Las sesiones cerradas se muestran sin acciones de escritura. La baja y la reactivación piden confirmación; un 409 al desactivar explica que la caja tiene una sesión abierta. Los demás mensajes de conflicto explican código de caja duplicado, sesión cerrada, arqueo repetido y conflicto idempotente. El diseño es adaptable al ancho de pantalla.
 
 ## Administración de cajas
 
@@ -124,9 +138,13 @@ El 28/12/2026, en MariaDB 10.4.32 aislada, las cinco pruebas de `aplicacion/serv
 
 Ese mismo día `npm run compilar` aprobó servidor e interfaz, y `npm run pruebas` aprobó 141 pruebas del servidor y 4 de la interfaz. La suite completa del servidor usa MariaDB 10.4.32 aislada; la migración `007` no se aplicó a la base compartida.
 
+El 29/12/2026 se incorporó la interfaz de cajas. `npm run compilar` aprobó ambos workspaces. La suite completa del servidor aprobó 141 pruebas en MariaDB 10.4.32 aislada y la focalizada de `permisos.test.ts` aprobó 13, incluidas las banderas nuevas, la semántica OR de `cajas`, las denegaciones individuales y el recálculo al cambiar de sede. La suite de interfaz aprobó 8 pruebas, de las cuales 4 son de `Cajas.prueba.tsx`, ejecutadas con `fetch` simulado y sin base real.
+
+Ese mismo día, la ejecución focalizada de Playwright en `aplicacion/interfaz/pruebas-extremo-a-extremo/cajas.spec.ts` aprobó 3 recorridos en Chromium con Fastify real y MariaDB 10.4 aislada, tras validar el historial de migraciones 003–007. El primero creó una caja desde la interfaz, abrió con fondo de 100.00, registró un ingreso de 50.00 en efectivo y un egreso de 20.00 por transferencia, verificó totales, un arqueo de efectivo por 145.00 con diferencia -5.00 y motivo obligatorio, el cierre por 130.00 y la persistencia en base. El segundo comprobó acciones ocultas, detalle de solo lectura y respuestas 403 sin permiso de lectura, apertura u operación, además de la apertura mediante `caja.abrir`. El tercero verificó que una caja y sesión de Centro no se muestran ni son accesibles desde Norte (404). La suite Playwright completa no se volvió a ejecutar en esta validación.
+
 ## Alcance pendiente
 
 - Las rutas, servicios y pantallas de ventas, pagos, devoluciones y comprobantes internos no están implementados; solo existe el contrato reutilizable de movimientos vinculados.
-- Las pantallas de cajas y sesiones y la impresión configurable de 58 u 80 mm quedan para la interfaz.
+- La impresión configurable de 58 u 80 mm y la validación en hardware real quedan pendientes.
 - El cambio de sucursal todavía no verifica operaciones pendientes de venta en la misma transacción porque esas operaciones no existen; la protección actual cubre la caja abierta mediante el disparador de `007`.
 - `007_crear_ventas_y_caja.sql` solo se ensayó en instancias aisladas. Su aplicación a la base compartida requiere autorización y el procedimiento de migración documentado.

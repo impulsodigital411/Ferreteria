@@ -7,7 +7,8 @@ export type Capacidades = Record<
   'usuarios' | 'perfiles' | 'permisos' | 'sucursales' | 'sucursalActiva' | 'asignaciones'
   | 'configuracionGeneral' | 'configuracionSucursal'
   | 'proveedores' | 'compras' | 'comprasRegistrar' | 'comprasAdjuntos'
-  | 'inventario' | 'inventarioAjustar' | 'inventarioOtrasSucursales', boolean
+  | 'inventario' | 'inventarioAjustar' | 'inventarioOtrasSucursales'
+  | 'cajas' | 'cajasAdministrar' | 'cajaAbrir' | 'cajaRegistrarMovimiento' | 'cajaCerrar', boolean
 >;
 export type Contexto = {
   usuario: Cuenta;
@@ -160,4 +161,35 @@ export type ConteoInicial = {
   cantidadBase: string; proveedor: { id: string; nombre: string } | null; importe?: string | null;
   usuario: { id: string; nombre: string }; detalleCompraId: string | null; compraId: string | null;
   contadoEn: string; conciliadoEn: string | null;
+};
+export type MedioCaja = 'efectivo' | 'transferencia' | 'tarjeta';
+export type TipoMovimientoCaja = 'ingreso' | 'egreso';
+export type OrigenMovimientoCaja = 'venta' | 'devolucion' | 'manual';
+export type EstadoSesionCaja = 'abierta' | 'cerrada';
+export type Caja = {
+  id: string; sucursalId: string; codigo: string; nombre: string; activa: boolean; creadaEn: string;
+};
+export type UsuarioCaja = { id: string; nombre: string; nombreUsuario: string };
+export type SesionCaja = {
+  id: string; cajaId: string; caja: { id: string; codigo: string; nombre: string }; sucursalId: string;
+  estado: EstadoSesionCaja; fondoInicial: string; abiertaEn: string; abiertaPor: UsuarioCaja;
+  cerradaEn: string | null; cerradaPor: UsuarioCaja | null; montoDeclarado: string | null;
+};
+export type MovimientoCaja = {
+  id: string; sesionCajaId: string; tipo: TipoMovimientoCaja; medio: MedioCaja; importe: string;
+  origen: OrigenMovimientoCaja; motivo: string | null; pagoId: string | null; reintegroId: string | null;
+  ocurridoEn: string; usuario: UsuarioCaja;
+};
+export type ArqueoCaja = {
+  id: string; sesionCajaId: string; medio: MedioCaja; montoEsperado: string; montoDeclarado: string;
+  diferencia: string; motivo: string | null; registradoEn: string; usuario: UsuarioCaja;
+};
+export type ResumenMedioCaja = {
+  fondoInicial: string; ingresos: string; egresos: string; esperado: string; cantidad: number;
+  arqueo: ArqueoCaja | null;
+};
+export type ResumenCaja = {
+  sesion: SesionCaja;
+  medios: Record<MedioCaja, ResumenMedioCaja>;
+  totales: { fondoInicial: string; ingresos: string; egresos: string; esperado: string };
 };

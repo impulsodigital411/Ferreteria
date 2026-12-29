@@ -4,6 +4,7 @@ import { CabeceraPagina, Cargando, ErrorVisible, Notificacion } from '@/componen
 import { Navegacion, secciones, type Seccion } from '@/componentes/Navegacion';
 import { Tarjeta } from '@/componentes/ui/tarjeta';
 import { Ingreso } from '@/modulos/acceso/Ingreso';
+import { Cajas } from '@/modulos/cajas/Cajas';
 import { Compras } from '@/modulos/compras/Compras';
 import { Configuraciones } from '@/modulos/configuraciones/Configuraciones';
 import { Inventario } from '@/modulos/inventario/Inventario';
@@ -112,6 +113,7 @@ export function Aplicacion() {
         {seleccion === 'sucursales' && <Sucursales contexto={contexto} avisar={avisar} actualizarSesion={() => void refrescar()} />}
         {seleccion === 'proveedores' && <Proveedores contexto={contexto} avisar={avisar} />}
         {seleccion === 'compras' && <Compras contexto={contexto} avisar={avisar} />}
+        {seleccion === 'cajas' && <Cajas contexto={contexto} avisar={avisar} />}
         {seleccion === 'inventario' && <Inventario contexto={contexto} avisar={avisar} />}
         {seleccion === 'configuracion' && <Configuraciones contexto={contexto} avisar={avisar} />}
       </>}

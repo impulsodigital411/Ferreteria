@@ -101,7 +101,8 @@ describe.runIf(Boolean(binarios))('permisos y auditoría con MariaDB local aisla
     return respuesta.json() as {
       sucursalActiva: { id: string };
       capacidades: Record<'proveedores' | 'compras' | 'comprasRegistrar' | 'comprasAdjuntos'
-        | 'inventario' | 'inventarioAjustar' | 'inventarioOtrasSucursales', boolean>;
+        | 'inventario' | 'inventarioAjustar' | 'inventarioOtrasSucursales'
+        | 'cajas' | 'cajasAdministrar' | 'cajaAbrir' | 'cajaRegistrarMovimiento' | 'cajaCerrar', boolean>;
     };
   }
 
@@ -146,31 +147,43 @@ describe.runIf(Boolean(binarios))('permisos y auditoría con MariaDB local aisla
   it('expone capacidades limitadas de proveedores, compras e inventario y las recalcula al cambiar de sucursal', async () => {
     const empleado = await iniciarSesion('empleado-prueba');
     const administrador = await iniciarSesion('admin-prueba');
+    const deposito = await iniciarSesion('deposito-prueba');
     const inicial = await consultarContexto(empleado);
     expect(inicial).toMatchObject({
       sucursalActiva: { id: '1' },
       capacidades: {
         proveedores: false, compras: false, comprasRegistrar: false, comprasAdjuntos: false,
         inventario: true, inventarioAjustar: false, inventarioOtrasSucursales: true,
+        cajas: true, cajasAdministrar: false, cajaAbrir: false, cajaRegistrarMovimiento: false, cajaCerrar: false,
       },
+    });
+    expect((await consultarContexto(deposito)).capacidades).toMatchObject({
+      cajas: false, cajasAdministrar: false, cajaAbrir: false, cajaRegistrarMovimiento: false, cajaCerrar: false,
     });
     expect((await consultarContexto(administrador)).capacidades).toMatchObject({
       proveedores: true, compras: true, comprasRegistrar: true, comprasAdjuntos: true,
       inventario: true, inventarioAjustar: true, inventarioOtrasSucursales: true,
+      cajas: true, cajasAdministrar: true, cajaAbrir: true, cajaRegistrarMovimiento: true, cajaCerrar: true,
     });
 
     for (const permiso of ['proveedores.editar', 'compras.consultar', 'compras.registrar',
-      'compras.consultar_adjuntos', 'auditoria.consultar_avanzada', 'inventario.ajustar'] as const) {
+      'compras.consultar_adjuntos', 'auditoria.consultar_avanzada', 'inventario.ajustar',
+      'configuraciones.editar', 'caja.abrir', 'caja.cerrar', 'caja.registrar_movimiento'] as const) {
       await asignar('perfil', permiso, 'conceder');
     }
     expect((await consultarContexto(empleado)).capacidades).toMatchObject({
       proveedores: true, compras: true, comprasRegistrar: true, comprasAdjuntos: true,
       inventario: true, inventarioAjustar: true, inventarioOtrasSucursales: true,
+      cajas: true, cajasAdministrar: true, cajaAbrir: true, cajaRegistrarMovimiento: true, cajaCerrar: true,
     });
     await asignar('usuario', 'auditoria.consultar_avanzada', 'denegar');
     expect((await consultarContexto(empleado)).capacidades).toMatchObject({ comprasAdjuntos: false, compras: true });
     await asignar('usuario', 'compras.registrar', 'denegar');
     expect((await consultarContexto(empleado)).capacidades).toMatchObject({ comprasRegistrar: false, compras: true });
+    await asignar('usuario', 'configuraciones.editar', 'denegar');
+    expect((await consultarContexto(empleado)).capacidades).toMatchObject({ cajasAdministrar: false, cajas: true });
+    await asignar('usuario', 'caja.registrar_movimiento', 'denegar');
+    expect((await consultarContexto(empleado)).capacidades).toMatchObject({ cajaRegistrarMovimiento: false, cajas: true });
 
     const cambio = await servidor.inject({ method: 'PATCH', url: '/api/v1/sucursales/activa',
       headers: { ...cabeceras, cookie: empleado }, payload: { sucursalId: '2' } });
@@ -185,6 +198,12 @@ describe.runIf(Boolean(binarios))('permisos y auditoría con MariaDB local aisla
     await asignar('usuario', 'inventario.consultar', 'denegar');
     expect((await consultarContexto(empleado)).capacidades).toMatchObject({
       inventario: false, inventarioAjustar: true, inventarioOtrasSucursales: false,
+    });
+    for (const permiso of ['caja.cobrar', 'caja.abrir', 'caja.cerrar', 'caja.registrar_movimiento'] as const) {
+      await asignar('usuario', permiso, 'denegar');
+    }
+    expect((await consultarContexto(empleado)).capacidades).toMatchObject({
+      cajas: false, cajasAdministrar: false, cajaAbrir: false, cajaRegistrarMovimiento: false, cajaCerrar: false,
     });
   });
 

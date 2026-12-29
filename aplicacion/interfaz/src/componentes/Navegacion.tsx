@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import {
   Boxes, Building2, ChevronDown, ChevronRight, ChevronsUpDown, LayoutGrid, LogOut, MapPin, Menu,
-  PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, ShoppingCart, Truck, UsersRound, type LucideIcon,
+  PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, ShoppingCart, Truck, UsersRound, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { AccionesFormulario, Boton, Campo, Cargando, ErrorVisible, Modal, iniciales } from '@/componentes/controles';
 import { useConsulta, useMutacion } from '@/ganchos/operaciones';
 import { solicitar, type Contexto, type Sucursal } from '@/servicios/api';
 
-export type Seccion = 'inicio' | 'usuarios' | 'perfiles' | 'sucursales' | 'proveedores' | 'compras' | 'inventario' | 'configuracion';
+export type Seccion = 'inicio' | 'usuarios' | 'perfiles' | 'sucursales' | 'proveedores' | 'compras' | 'cajas' | 'inventario' | 'configuracion';
 export const secciones: { id: Seccion; nombre: string; icono: LucideIcon; disponible: (contexto: Contexto) => boolean }[] = [
   { id: 'inicio', nombre: 'Inicio', icono: LayoutGrid, disponible: () => true },
   { id: 'usuarios', nombre: 'Usuarios', icono: UsersRound, disponible: c => c.capacidades.usuarios },
@@ -16,6 +16,7 @@ export const secciones: { id: Seccion; nombre: string; icono: LucideIcon; dispon
   { id: 'proveedores', nombre: 'Proveedores', icono: Truck, disponible: c => c.capacidades.proveedores },
   { id: 'compras', nombre: 'Compras', icono: ShoppingCart,
     disponible: c => c.capacidades.compras || c.capacidades.comprasRegistrar },
+  { id: 'cajas', nombre: 'Cajas', icono: Wallet, disponible: c => c.capacidades.cajas },
   { id: 'inventario', nombre: 'Inventario', icono: Boxes,
     disponible: c => c.capacidades.inventario || c.capacidades.inventarioAjustar },
   { id: 'configuracion', nombre: 'Configuración', icono: Settings2,

@@ -3,6 +3,8 @@ import { ErrorHttp } from '../../infraestructura/errores-http.js';
 import type { ContextoSesion } from '../acceso/sesiones.js';
 import { autorizarPermiso, type SolicitudPermiso } from './evaluador.js';
 
+type Requisito = readonly SolicitudPermiso[] | { alguna: readonly SolicitudPermiso[] };
+
 export async function consultarCapacidades(consultar: Consultar, sesion: ContextoSesion) {
   const sucursalActiva = sesion.sucursalActiva.id;
   const operaciones = {
@@ -24,11 +26,39 @@ export async function consultarCapacidades(consultar: Consultar, sesion: Context
     inventario: [{ permiso: 'inventario.consultar', sucursalId: sucursalActiva }],
     inventarioAjustar: [{ permiso: 'inventario.ajustar', sucursalId: sucursalActiva }],
     inventarioOtrasSucursales: [{ permiso: 'inventario.consultar_otras_sucursales', sucursalId: sucursalActiva }],
-  } satisfies Record<string, readonly SolicitudPermiso[]>;
+    cajas: {
+      alguna: [
+        { permiso: 'configuraciones.editar', sucursalId: sucursalActiva },
+        { permiso: 'caja.cobrar', sucursalId: sucursalActiva },
+        { permiso: 'caja.abrir', sucursalId: sucursalActiva },
+        { permiso: 'caja.cerrar', sucursalId: sucursalActiva },
+        { permiso: 'caja.registrar_movimiento', sucursalId: sucursalActiva },
+      ],
+    },
+    cajasAdministrar: [{ permiso: 'configuraciones.editar', sucursalId: sucursalActiva }],
+    cajaAbrir: [{ permiso: 'caja.abrir', sucursalId: sucursalActiva }],
+    cajaRegistrarMovimiento: [{ permiso: 'caja.registrar_movimiento', sucursalId: sucursalActiva }],
+    cajaCerrar: [{ permiso: 'caja.cerrar', sucursalId: sucursalActiva }],
+  } satisfies Record<string, Requisito>;
   const capacidades = {} as Record<keyof typeof operaciones, boolean>;
   for (const clave of Object.keys(operaciones) as (keyof typeof operaciones)[]) {
+    const requisito = operaciones[clave];
     try {
-      for (const solicitud of operaciones[clave]) await autorizarPermiso(consultar, sesion, solicitud);
+      if ('alguna' in requisito) {
+        let autorizada = false;
+        for (const solicitud of requisito.alguna) {
+          try {
+            await autorizarPermiso(consultar, sesion, solicitud);
+            autorizada = true;
+            break;
+          } catch (error) {
+            if (!(error instanceof ErrorHttp && error.statusCode === 403)) throw error;
+          }
+        }
+        if (!autorizada) throw new ErrorHttp(403);
+      } else {
+        for (const solicitud of requisito) await autorizarPermiso(consultar, sesion, solicitud);
+      }
       capacidades[clave] = true;
     } catch (error) {
       if (!(error instanceof ErrorHttp && error.statusCode === 403)) throw error;
