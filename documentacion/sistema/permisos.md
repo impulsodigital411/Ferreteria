@@ -47,7 +47,7 @@ Las banderas compuestas exigen todas sus solicitudes; `comprasAdjuntos` no se co
 
 ## Matriz inicial aprobada
 
-La [migración 004](../../database/migraciones/004_cargar_perfiles_y_permisos.sql) incorpora cuatro perfiles, 16 claves de catálogo y 15 concesiones de perfil. La [migración 005](../../database/migraciones/005_habilitar_administracion.sql) añade tres claves reservadas y conserva las concesiones iniciales. «Sin concesión» indica que la plantilla parte de la denegación por defecto. Un Administrador puede configurar esos permisos individualmente, salvo las acciones reservadas al sistema.
+La [migración 004](../../database/migraciones/004_cargar_perfiles_y_permisos.sql) incorpora cuatro perfiles, 16 claves de catálogo y 15 concesiones de perfil. La [migración 005](../../database/migraciones/005_habilitar_administracion.sql) añade tres claves reservadas y conserva las concesiones iniciales. La [migración 006](../../database/migraciones/006_crear_inventario.sql) añade ocho claves de inventario y la [migración 007](../../database/migraciones/007_crear_ventas_y_caja.sql) añade seis claves operativas de ventas y caja sin modificar las concesiones. «Sin concesión» indica que la plantilla parte de la denegación por defecto. Un Administrador puede configurar esos permisos individualmente, salvo las acciones reservadas al sistema.
 
 | Clave | Administrador | Vendedor | Encargado | Depósito |
 |---|---|---|---|---|
@@ -70,8 +70,14 @@ La [migración 004](../../database/migraciones/004_cargar_perfiles_y_permisos.sq
 | `auditoria.consultar_simple` | Acceso de sistema | Sin concesión | Conceder | Sin concesión |
 | `auditoria.consultar_avanzada` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
 | `auditoria.consultar_global` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
+| `ventas.anular` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
+| `ventas.devolver` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
+| `ventas.ajustar_total` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
+| `caja.abrir` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
+| `caja.cerrar` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
+| `caja.registrar_movimiento` | Acceso de sistema | Sin concesión | Sin concesión | Sin concesión |
 
-El cobro se autoriza en la sucursal activa. La consulta de stock externo del Vendedor exige una asignación vigente y la configuración del negocio habilitada. La API de inventario aplica estas claves: `inventario.consultar` para existencias, lotes y movimientos; `inventario.consultar_otras_sucursales` para otra sede; e `inventario.ajustar` para mínimos, ajustes y conteos iniciales. Las claves de ventas y caja se aplicarán en sus rutas cuando se implementen.
+El cobro se autoriza en la sucursal activa. La consulta de stock externo del Vendedor exige una asignación vigente y la configuración del negocio habilitada. La API de inventario aplica estas claves: `inventario.consultar` para existencias, lotes y movimientos; `inventario.consultar_otras_sucursales` para otra sede; e `inventario.ajustar` para mínimos, ajustes y conteos iniciales. El vendedor prepara ventas según sus permisos y la autorización de cobro es independiente. Las rutas de ventas y caja aplicarán estas claves cuando se implementen.
 
 ## Claves de inventario
 
@@ -84,6 +90,16 @@ El cobro se autoriza en la sucursal activa. La consulta de stock externo del Ven
 
 El servicio de [precios](precios.md) comprueba `precios.ajustar_masivo` y además la clave de edición del ámbito elegido; las sugerencias exigen la edición del ámbito, asignación vigente para el general y las claves expresas `costos.consultar` y `ganancias.consultar`. La [consulta de adjuntos](compras.md#adjuntos-privados-de-compra) exige `compras.consultar_adjuntos`, `auditoria.consultar_avanzada` y la compra en la sede activa; la carga exige `compras.registrar`. Se mantienen las claves expresas para costos y ganancias.
 
+## Claves de ventas y caja
+
+`007_crear_ventas_y_caja.sql` agrega seis claves para el catálogo. El Administrador obtiene acceso por la regla del sistema. Los perfiles predeterminados conservan sus 15 concesiones iniciales y las claves admiten delegación explícita mediante el motor de permisos. [Migraciones](base_datos.md#actualización-incremental).
+
+| Alcance | Claves |
+|---|---|
+| Sucursal activa | `ventas.anular`, `ventas.devolver`, `ventas.ajustar_total`, `caja.abrir`, `caja.cerrar`, `caja.registrar_movimiento`. |
+
+`ventas.ajustar_total` habilita los descuentos y recargos simples sobre el total. El vendedor prepara la venta según sus permisos y el cobro se autoriza con `caja.cobrar` de forma independiente. Las claves de ventas y caja están inicialmente disponibles para el Administrador y son delegables; las acciones reservadas del Administrador de sistema mantienen su restricción. Las rutas de ventas y caja aún no existen y los permisos de consulta o resumen quedan en los [detalles pendientes](../analisis/acuerdos_alcance.md#detalles-técnicos-pendientes).
+
 ## Pruebas locales
 
 El 15/12/2026 aprobaron la compilación, 58 pruebas del servidor y una de la interfaz. La suite usó MariaDB 10.4.32 aislada y datos ficticios. Se comprobó la precedencia en ambos sentidos, el cobro de Vendedor y Encargado, el stock externo sujeto a configuración, las restricciones del Administrador y la auditoría de cambios. La instalación limpia y la actualización con `004` produjeron el mismo catálogo y concesiones iniciales. [Cómo ejecutar las pruebas con MariaDB temporal](autenticacion.md#pruebas-locales).
@@ -93,3 +109,5 @@ El 17/12/2026, las pruebas de administración verificaron las claves reservadas,
 El 21/12/2026, las pruebas de precios verificaron las concesiones explícitas de `precios.editar_general`, `precios.editar_sucursal`, `precios.ajustar_masivo`, `costos.consultar` y `ganancias.consultar`, y rechazaron con 403 la falta de permiso de ámbito, la asignación ajena en sugerencias y el ajuste masivo sin su clave. No se modificó la matriz productiva. [Evidencia de precios](precios.md#pruebas).
 
 El 25/12/2026 `npm run compilar:servidor` compiló sin errores y la prueba focalizada de `permisos.test.ts` aprobó 13 pruebas. Se verificaron las capacidades limitadas y de Administrador, las concesiones y denegaciones individuales, la composición de `comprasAdjuntos`, el recálculo al cambiar de sucursal y la denegación de `inventario.consultar` sin afectar `inventario.ajustar`.
+
+El 28/12/2026 la instalación limpia y la actualización aislada con `007` coincidieron en 33 permisos y 15 concesiones de perfil; las seis claves nuevas de ventas y caja quedaron sin concesiones predeterminadas. La suite completa del servidor aprobó 136 pruebas en MariaDB 10.4.32 aislada. [Pruebas de migraciones](base_datos.md#pruebas-ejecutadas).

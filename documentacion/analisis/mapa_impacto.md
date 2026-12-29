@@ -15,4 +15,4 @@ Agilizar el mostrador y controlar la mercadería, el dinero y la responsabilidad
 
 - Tiempo p95 de búsqueda y consulta, rechazos por saldo insuficiente, diferencias de arqueo, cobertura de códigos y tiempo de recuperación. Registrar la línea de base durante el piloto.
 - Priorizar identidad, permisos, ámbito de sede e integridad de inventario, caja y devoluciones. Los proveedores se consultan por historial de ingresos. Los reportes son operativos.
-- El procedimiento de contingencia es manual. El alcance de cámara, impresión del comprobante interno y cotización informativa sigue por validar. Las demás exclusiones están en [acuerdos de alcance](acuerdos_alcance.md#exclusiones-del-mvp).
+- El procedimiento de contingencia es manual: registro posterior y conciliación autorizada sin duplicidades, sin venta offline. Las reglas de ventas y caja están ratificadas. El alcance de cámara, la validación del comprobante impreso en hardware real y la cotización informativa siguen por validar. Las demás exclusiones están en [acuerdos de alcance](acuerdos_alcance.md#exclusiones-del-mvp).

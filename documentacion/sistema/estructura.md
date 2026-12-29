@@ -248,6 +248,8 @@ El 21/12/2026 se incorporaron la API de compras, la consulta de lotes, la API de
 
 El 25/12/2026 se incorporó la publicación de la interfaz compilada desde Fastify y el mecanismo versionado en `despliegue/`. `npm run compilar:servidor` compiló sin errores, 43 pruebas focalizadas de configuración, archivos estáticos y salud aprobaron, `bash -n` validó la sintaxis de todos los scripts y el arranque, la verificación y la parada se probaron en un runtime temporal con un release simulado. [Publicación estática](api.md#interfaz-compilada-en-el-mismo-origen) · [Despliegue](infraestructura.md#actualizaciones).
 
+El 28/12/2026 se actualizó el esquema y las pruebas de ventas y caja sobre la migración 007. `npm run compilar` compiló sin errores y la suite completa del servidor aprobó 136 pruebas en MariaDB 10.4.32 aislada, incluidas las siete de integridad de ventas y caja y las cuatro de instalación limpia y actualización incremental. [Evidencia de base de datos](base_datos.md#pruebas-ejecutadas).
+
 ## Compatibilidad y auditoría de Vitest
 
 - El proyecto mantiene `engines.node: ">=20.19.0"`. Vitest 4.1.12 declara Node.js 20, 22 o 24 en adelante y admite Vite 6. `npm ls` confirmó que los dos workspaces comparten Vitest 4.1.12 y Vite 6.4.6. La ejecución se verificó en Node.js 24.12.0 LTS. [Vitest 4.1.12](https://github.com/vitest-dev/vitest/releases/tag/v4.1.12).
@@ -255,5 +257,5 @@ El 25/12/2026 se incorporó la publicación de la interfaz compilada desde Fasti
 
 ## Límites
 
-- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, adjuntos privados de compra, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos. La interfaz cubre administración, proveedores, compras e inventario; quedan pendientes las pantallas de productos, precios, ventas y cajas. El puente PHP se conserva como legado y no integra la publicación vigente.
-- La API de administración requiere la migración 005 y la de proveedores, compras, inventario y precios requiere además la 006. [Esquema y actualización incremental](base_datos.md#actualización-incremental).
+- La API cubre la administración de accesos, sedes, configuración, proveedores e historial de ingresos, compras, adjuntos privados de compra, lotes, existencias, stock mínimo, ajustes, conteos iniciales, precios generales y locales, historial, sugerencias y ajustes masivos. La interfaz cubre administración, proveedores, compras e inventario; quedan pendientes las pantallas de productos, precios, ventas y cajas. La migración 007 dejó preparado el esquema de ventas y caja con sus reglas ratificadas, pero sus servicios, rutas y pantallas aún no están implementados. El puente PHP se conserva como legado y no integra la publicación vigente.
+- La API de administración requiere la migración 005 y la de proveedores, compras, inventario y precios requiere además la 006. La implementación de ventas y caja requerirá la 007. [Esquema y actualización incremental](base_datos.md#actualización-incremental).

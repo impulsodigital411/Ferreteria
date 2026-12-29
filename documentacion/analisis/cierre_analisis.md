@@ -12,4 +12,4 @@ Jesús confirmó la aprobación y el cierre de la fase 0 en Trello. El maestro r
 
 ## Apertura del desarrollo
 
-Confirmar el entorno de pruebas, la compatibilidad, los contratos de identidad y permisos y la estrategia de línea base antes de los cambios que dependan de ellos. Los lotes, unidades, caja, reintegros y entrega del comprobante interno se validan antes de su módulo. Ver [decisiones por incremento](plan_entregas.md#decisiones-por-incremento).
+Confirmar el entorno de pruebas, la compatibilidad, los contratos de identidad y permisos y la estrategia de línea base antes de los cambios que dependan de ellos. Los lotes y unidades se validan antes de su módulo; las reglas de cajas, reintegros, devoluciones y comprobante interno están ratificadas y listas para su implementación. Ver [decisiones por incremento](plan_entregas.md#decisiones-por-incremento).

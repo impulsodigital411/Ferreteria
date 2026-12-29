@@ -6,7 +6,7 @@ Acuerdos D-01 a D-15 consolidados en el maestro revisión 0.4 y confirmados al c
 
 | ID | Tema | Alcance aprobado |
 |---|---|---|
-| D-01 | MVP y comprobantes | MVP `0.0.1` con demostración prevista para el 02/01/2027. Incluye comprobantes internos de venta vinculados a la operación. El formato y el medio de entrega quedan por definir. |
+| D-01 | MVP y comprobantes | MVP `0.0.1` con demostración prevista para el 02/01/2027. Incluye comprobantes internos de venta vinculados a la operación, identificados como no fiscales y consultables o imprimibles desde el navegador con ancho configurable de 58 u 80 mm. |
 | D-02 | Roles y permisos | Administrador con acceso completo y acciones reservadas. Vendedor, Encargado y Depósito son perfiles predeterminados configurables. Rige primero la regla individual, después la del perfil y, en su ausencia, la denegación. Las restricciones del Administrador de sistema tienen prioridad. Vendedor y Encargado pueden cobrar según la [matriz inicial aprobada](../sistema/permisos.md#matriz-inicial-aprobada). |
 | D-03 | Sucursales | Sucursales administrables y ampliables. La sede activa es única y visible en cada sesión. El cambio se limita a sedes autorizadas y el administrador puede reasignar empleados. |
 | D-04 | Consulta de stock | Stock independiente por sucursal. La consulta de otras sedes es configurable y está habilitada por defecto. El Vendedor recibe ese permiso inicial, sujeto a la configuración del negocio y a la asignación a la sucursal consultada. |
@@ -42,19 +42,29 @@ Las siguientes reglas fueron aprobadas el 20/12/2026. El registro de productos, 
 5. **Costos, márgenes y precios, D-05, D-06 y P-08/P-11.** El costo de referencia de una sugerencia proviene del último ingreso confirmado con costo documentado de la variante en la sede de referencia. Para precio general se elige esa sede explícitamente. Los costos históricos quedan asociados al lote. El margen bruto se expresa sobre el precio y la sugerencia se redondea hacia arriba al centavo para alcanzar el objetivo. El precio cambia con confirmación. El ajuste porcentual masivo filtra por categoría, marca y ámbito, muestra valores anteriores y nuevos y exige renovar la vista previa si cambia la versión. Un ajuste general conserva las excepciones y un ajuste local opera sobre las excepciones existentes elegidas.
 6. **Acceso y comprobantes, D-02, D-07 y D-08.** Las nuevas acciones de editar productos y proveedores, consultar o registrar compras, consultar adjuntos y editar o ajustar precios quedan disponibles inicialmente para el Administrador y admiten delegación expresa. Se mantienen las concesiones existentes de inventario y las restricciones específicas sobre costos y ganancias. Las imágenes de compra son opcionales, en JPEG, PNG o WebP de hasta 10 MiB. Se validan, comprimen y despojan de metadatos, se guardan fuera de rutas públicas y se consultan con permiso desde auditoría avanzada. Se conservan con el historial de la compra.
 
+## Reglas ratificadas de ventas y caja
+
+Las siguientes reglas fueron aprobadas el 28/12/2026. Las preguntas P-12 a P-15 quedan resueltas y las promociones continúan fuera del MVP.
+
+1. **Comprobante interno, D-01 y P-15.** Es un comprobante interno no fiscal, con identificador único derivado de la venta inmutable y datos históricos de la operación. Puede consultarse o imprimirse nuevamente sin duplicar ventas, cobros ni movimientos. La impresión se realiza desde el navegador con ancho configurable de 58 u 80 mm. No se implementa ARCA ni facturación electrónica.
+2. **Descuentos y recargos, RF-VEN-01.** Se admiten descuentos y recargos simples sobre el total de la venta, porcentuales o de importe fijo, con el permiso específico `ventas.ajustar_total`. No se acumulan descuentos ni se incluyen promociones. La distribución entre renglones para devoluciones es determinista y conserva los importes originales.
+3. **Anulaciones y devoluciones, D-11 y P-14.** Se autorizan antes de ejecutarse, se vinculan a la venta original y no exigen ticket físico si la operación puede identificarse. Se impiden devoluciones o reintegros duplicados. El reintegro se realiza por los medios originales y no ejecuta operaciones bancarias automáticas.
+4. **Costo y reingreso de mercadería, D-09.** La devolución conserva el costo histórico y el lote original. Solo reingresa al stock disponible el artículo apto e identificado; el resto queda fuera del stock vendible con un motivo registrado. Los destinos permitidos son reingreso, cuarentena y descarte.
+5. **Cajas y sucursal, D-03, P-12 y P-13.** Cada sucursal admite varias cajas independientes y cada caja admite varios puestos autorizados; cada movimiento conserva su actor. Una caja tiene una sola apertura vigente. La apertura, los ingresos, los egresos, el arqueo por medio y el cierre son manuales. El arqueo registra montos esperado y declarado, diferencia y motivo cuando existe diferencia. Una caja cerrada no se reabre. No se permite cambiar de sucursal si el usuario tiene una operación pendiente o es responsable de una caja abierta.
+6. **Permisos de ventas y caja, D-02.** Las acciones administrativas y las claves nuevas de ventas y caja quedan inicialmente disponibles para el Administrador y son delegables mediante el motor de permisos. El vendedor prepara ventas según sus permisos y la autorización de cobro es independiente.
+7. **Interrupciones, D-12.** Ante una interrupción se registra la operación manualmente y se concilia después con autorización, evitando duplicidades. No se admite venta offline del sistema.
+
 ## Detalles técnicos pendientes
 
 | Referencia | Qué validar |
 |---|---|
-| D-01, P-15 y P-18 | Formato, leyenda, consulta y medio de entrega del comprobante interno. Dispositivo e impresión si corresponde. Criterios de aceptación de la demostración. |
-| D-02, D-03 y D-13 | Reglas de delegación y protección del último Administrador en las operaciones de cuentas. |
+| D-01 y P-18 | Criterios de aceptación de la demostración y validación visual y de impresión del comprobante interno en hardware real. La definición funcional del comprobante está ratificada. |
+| D-02, D-03 y D-13 | Reglas de delegación y protección del último Administrador en las operaciones de cuentas. Permisos de consulta o resumen de ventas y caja. |
 | D-08 | Validar la compresión y legibilidad de imágenes reales de compra. El flujo de adjuntos de pagos se trata con ese módulo. |
-| D-09 y P-08 | Valorización y destino del reingreso de devoluciones. |
-| D-11 y P-14 | Aprobación, exigencia de ticket físico, reingreso según estado, caja de reintegro y mecanismo para evitar duplicados. |
-| D-12 | Procedimiento manual y conciliación al recuperar el servicio. |
+| P-08 | Identificación física y selección de lotes y costo de referencia para precios. La valorización y el destino del reingreso de devoluciones están definidos en las reglas ratificadas. |
+| D-12 | Redacción del procedimiento manual de contingencia, responsables y conciliación al recuperar el servicio. |
 | D-14 y P-23 | Versiones exactas, compatibilidad y transición. |
 | D-15, P-09 y DIS-01 | Confirmar lector, cámara, formatos y etiquetas con hardware real. Evaluar planillas si se dispone de datos de proveedores. |
-| P-12 y P-13 | Asignación y simultaneidad de cajas, cambios de sede, arqueo, diferencias y reaperturas. |
 
 ## Condiciones de salida
 

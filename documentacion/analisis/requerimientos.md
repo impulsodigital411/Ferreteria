@@ -25,7 +25,7 @@ Matriz del 25/11/2026, sincronizada con el maestro 0.4 del 10/12/2026 y los [acu
 | RF-INV-04 | MVP · Alta | Calcular alertas de bajo stock y agotados por producto y sucursal, según su mínimo. |
 | RF-INV-05 | Posterior sujeto a evaluación · Alta | Importación con validación y vista previa. Un archivo inválido no modifica datos. Evaluar calidad y disponibilidad de los archivos. |
 | RF-INV-06 | Posterior sujeto a evaluación · Alta | Reposición masiva por importación. Repetir un ingreso no duplica cantidades ni productos. |
-| RF-INV-07 | MVP · Alta | Cambios actuales preservan movimientos y costos históricos. El costo de referencia y la valorización de devoluciones quedan en P-08. |
+| RF-INV-07 | MVP · Alta | Cambios actuales preservan movimientos y costos históricos. La devolución conserva el costo y lote originales; el costo de referencia para precios queda en P-08. Solo reingresa a stock vendible el artículo apto e identificado; el resto queda fuera con motivo. |
 | RF-INV-08 | MVP · Crítica | Dos ventas simultáneas no consumen dos veces la última unidad ni superan el saldo. |
 | RF-INV-09 | MVP · Alta | Consultar por depósito y sucursal. Incorporar una nueva sede sin cambiar la lógica de saldos. |
 | RF-INV-10 | Posterior · Alta | Transferencias con estados pendiente, en tránsito y recibida o confirmada. Origen y destino concilian cantidades enviadas y recibidas. |
@@ -36,14 +36,14 @@ Matriz del 25/11/2026, sincronizada con el maestro 0.4 del 10/12/2026 y los [acu
 
 | ID | Etapa y prioridad | Requerimiento y aceptación |
 | --- | --- | --- |
-| RF-VEN-01 | MVP · Crítica | Crear venta con renglones, precios, descuentos permitidos y totales. La suma coincide con el importe final. |
+| RF-VEN-01 | MVP · Crítica | Crear venta con renglones, precios, descuentos o recargos simples sobre el total —porcentuales o fijos— y totales exactos. Exigir `ventas.ajustar_total` para ajustar el total. No acumular descuentos ni incluir promociones. |
 | RF-VEN-02 | MVP · Alta | Capturar artículos por búsqueda y por lector USB. El escáner estándar reconoce el código en el flujo normal. |
 | RF-VEN-03 | MVP · Alta | Consultar precio y disponibilidad en un modal independiente. Escanear y cerrar conserva renglones, cantidades y total. |
-| RF-VEN-04 | MVP · Alta | Permitir venta simple sin ficha de cliente obligatoria. Registrar y emitir el comprobante interno correspondiente. |
+| RF-VEN-04 | MVP · Alta | Permitir venta simple sin ficha de cliente obligatoria. Emitir el comprobante interno no fiscal con identificador único y datos históricos. Consultarlo o reimprimirlo no duplica la venta. |
 | RF-VEN-05 | MVP · Crítica | Atribuir la venta y el cobro a sus respectivos responsables y registrar la sucursal, incluso si cambia el dispositivo. |
 | RF-VEN-06 | MVP · Crítica | Efectivo, transferencia, tarjeta o pago combinado. La suma por medio coincide con el total y el cobro no se duplica. |
-| RF-VEN-07 | MVP · Crítica | Anulación autorizada o devolución total vinculada a la venta original. Conservar la venta y revertir los registros de caja e inventario de forma atómica y trazable según D-11. |
-| RF-VEN-08 | MVP · Alta | Devolución parcial por renglón. Solo afecta las cantidades elegidas y revierte de forma atómica y trazable. |
+| RF-VEN-07 | MVP · Crítica | Anulación o devolución total autorizada antes de ejecutarse y vinculada a la venta original, sin exigir ticket físico si la operación es identificable. Conservar la venta y revertir caja e inventario de forma atómica, trazable y sin duplicados; reintegrar por el medio original sin operaciones bancarias automáticas. |
+| RF-VEN-08 | MVP · Alta | Devolución parcial por renglón, autorizada antes de ejecutarse. Solo afecta las cantidades elegidas, aplica la distribución determinista de descuentos y recargos, conserva costo y lote originales y revierte de forma atómica y trazable. |
 | RF-VEN-09 | MVP · Alta | Filtrar historial por sucursal, fecha y vendedor. Se visualizan importes originales y estados. |
 | RF-VEN-10 | Pendiente de validación técnica · Alta | Probar que una cámara de celular compatible identifica el código por HTTPS y admite alternativa manual. Etapa y compatibilidad abiertas. |
 
@@ -51,9 +51,9 @@ Matriz del 25/11/2026, sincronizada con el maestro 0.4 del 10/12/2026 y los [acu
 
 | ID | Etapa y prioridad | Requerimiento y aceptación |
 | --- | --- | --- |
-| RF-CAJ-01 | MVP · Crítica | Múltiples cajas independientes por sucursal. Cada una identifica sede y responsable autorizado y conserva sus propios registros. |
-| RF-CAJ-02 | MVP · Alta | Registrar ingresos y egresos de caja con motivo. Los movimientos se conservan y el balance se puede conciliar. |
-| RF-CAJ-03 | MVP · Crítica | Apertura y cierre manuales con permisos separados. Apertura registra fondo inicial, caja, fecha y responsable. Cierre registra monto declarado, caja, fecha y responsable. |
+| RF-CAJ-01 | MVP · Crítica | Múltiples cajas independientes por sucursal. Cada caja admite varios puestos autorizados y cada movimiento conserva su actor. Una caja tiene una sola apertura vigente y no se permite cambiar de sucursal si el usuario tiene una operación pendiente o es responsable de una caja abierta. |
+| RF-CAJ-02 | MVP · Alta | Registrar ingresos y egresos manuales de caja con motivo. Los movimientos se conservan y el balance se puede conciliar. |
+| RF-CAJ-03 | MVP · Crítica | Apertura y cierre manuales con permisos separados. Apertura registra fondo inicial, caja, fecha y responsable. El arqueo por medio registra monto esperado, declarado, diferencia, motivo si existe diferencia, actor y fecha. El cierre registra monto declarado, caja, fecha y responsable; una caja cerrada no se reabre. |
 | RF-CAJ-04 | MVP · Alta | Resumen diario por medio de pago, vendedor y sucursal. Los totales coinciden con las operaciones registradas. |
 | RF-CAJ-05 | Posterior · Alta | Cuentas corrientes de clientes. Saldos y pagos parciales son trazables por cliente. |
 | RF-CAJ-06 | Posterior · Media | Deuda y vencimientos de proveedores. Compras, pagos y saldos concilian por proveedor. |
@@ -62,8 +62,8 @@ Matriz del 25/11/2026, sincronizada con el maestro 0.4 del 10/12/2026 y los [acu
 
 | ID | Etapa y prioridad | Requerimiento y aceptación |
 | --- | --- | --- |
-| RF-FAC-05 | MVP · Media | Emitir y permitir consultar un comprobante interno de venta vinculado a la operación y a los importes originales. Identificarlo inequívocamente como interno no fiscal. Formato, leyenda y medio de entrega por definir en P-15. |
-| RF-FAC-08 | Pendiente técnico · Media | Si se elige impresión como medio de entrega, validar el comprobante interno con equipo real. Modelo, ancho de 58 u 80 mm y modo de impresión por definir en P-15. |
+| RF-FAC-05 | MVP · Media | Emitir un comprobante interno no fiscal con identificador único derivado de la venta inmutable y datos históricos de la operación. Permitir consultarlo y reimprimirlo sin duplicar ventas, cobros ni movimientos. No incluye ARCA ni facturación electrónica. |
+| RF-FAC-08 | MVP · Media | Imprimir el comprobante interno desde el navegador con ancho configurable de 58 u 80 mm. Validar el diseño y la impresión con hardware real. |
 
 ### Usuarios y auditoría
 
@@ -86,7 +86,7 @@ Matriz del 25/11/2026, sincronizada con el maestro 0.4 del 10/12/2026 y los [acu
 | RF-PRI-01 | MVP · Alta | Precio general vigente con excepción por sede. La venta aplica el precio correspondiente y conserva el importe histórico. |
 | RF-PRI-02 | MVP · Alta | Sugerir precio según margen configurado y costo de referencia pendiente. El precio cambia solo con confirmación de un operador autorizado. |
 | RF-PRI-03 | MVP · Alta | Ajuste porcentual masivo con filtros, vista previa y confirmación. Registrar actor, alcance y resultado y preservar históricos. Filtros y exclusiones quedan en P-11. |
-| RF-PRI-04 | Posterior · Media | Promociones, descuentos promocionales y combos con vigencia. Reglas y alcance sujetos a P-21. La frontera con los descuentos permitidos en RF-VEN-01 queda abierta. |
+| RF-PRI-04 | Posterior · Media | Promociones, descuentos promocionales y combos con vigencia, fuera del MVP. Reglas y alcance sujetos a P-21. Los descuentos y recargos simples de venta están definidos en RF-VEN-01. |
 
 ### Panel y reportes
 
@@ -109,7 +109,7 @@ Matriz del 25/11/2026, sincronizada con el maestro 0.4 del 10/12/2026 y los [acu
 
 | ID | Etapa y prioridad | Requerimiento y aceptación |
 | --- | --- | --- |
-| RF-OFF-01 | MVP · Crítica | Contar con protocolo manual escrito ante caídas de servidor o Internet. Recuperar la operación, registrar y conciliar sin doble carga. |
+| RF-OFF-01 | MVP · Crítica | Contar con protocolo manual escrito ante caídas de servidor o Internet. Ante una interrupción, registrar manualmente y conciliar con autorización posterior sin duplicidades. No se admite venta offline del sistema. |
 | RF-OFF-02 | Condicional · Alta | Si el cliente lo solicita, evaluar ventas y cobros locales persistentes e identificables que puedan recuperarse al reconectar. |
 | RF-OFF-03 | Condicional · Crítica | Un reenvío no duplica una venta. Los conflictos quedan visibles y trazables para revisión. |
 | RF-OFF-04 | Condicional · Alta | El cierre provisional queda pendiente hasta sincronizar movimientos. Conciliar caja y pagos aún no acreditados. |
@@ -128,13 +128,15 @@ Matriz del 25/11/2026, sincronizada con el maestro 0.4 del 10/12/2026 y los [acu
 | RNF-08 | Alta | Agregar sucursales y productos sin rediseñar la lógica de datos. |
 | RNF-09 | Alta | Interfaz adaptable y operación ágil en mostrador. Probar consulta y venta en PC y celular. |
 | RNF-10 | Alta | Registrar errores técnicos, alertas y eventos de negocio protegiendo datos sensibles, contraseñas y secretos. |
-| RNF-11 | Alta | Comprobar lector USB e impresora térmica con hardware real. El lector USB está contemplado y el modelo, ancho y modo de impresión están pendientes. |
+| RNF-11 | Alta | Comprobar lector USB e impresora térmica con hardware real. El lector USB está contemplado. La impresión se realiza desde el navegador con ancho configurable de 58 u 80 mm; el modelo de impresora y su validación física quedan pendientes. |
 | RNF-12 | Crítica | Definir el procedimiento ante falla total del servidor. Acordar recuperación, responsables, tiempos, continuidad eléctrica y restauración en P-05 y P-07. |
 | RNF-13 | Alta | Dimensionar para hasta 2.000 transacciones diarias estimadas. Acordar el escenario de carga y documentar la prueba de rendimiento. |
 
 Los objetivos de catálogo, concurrencia y volumen requieren pruebas. El respaldo manual documentado en [infraestructura](../sistema/infraestructura.md#respaldos-y-recuperación) se verificó como archivo. La restauración aislada sigue pendiente.
 
 ## Preguntas técnicas pendientes
+
+P-12 a P-15 quedaron resueltas el 28/12/2026 en las [reglas ratificadas de ventas y caja](acuerdos_alcance.md#reglas-ratificadas-de-ventas-y-caja). Las preguntas restantes son:
 
 | ID | Por definir |
 | --- | --- |
@@ -143,14 +145,10 @@ Los objetivos de catálogo, concurrencia y volumen requieren pruebas. El respald
 | P-05 | Automatización, frecuencia, cifrado, copia externa, ensayo de restauración y plan de recuperación. |
 | P-06 | Dominio, Cloudflare Tunnel permanente, responsable y mecanismo de arranque y recuperación. El túnel temporal es el documentado actualmente. |
 | P-07 | UPS y procedimientos ante cortes de electricidad o Internet. |
-| P-08 | Identificación física y selección de lotes, costo de referencia para precios, valoración de devoluciones y consulta de costo histórico. |
+| P-08 | Identificación física y selección de lotes, costo de referencia para precios y consulta de costo histórico. La valorización y el destino del reingreso de devoluciones están definidos. |
 | P-09 | Reglas de deduplicación, asociación de códigos, diferenciación de variantes, reposiciones y eventual formato de importación Excel o CSV. |
 | P-10 | Conversiones caja/unidad, kg/g y m/cm, redondeo y tratamiento de presentaciones independientes. |
 | P-11 | Filtros, exclusiones y autorización del ajuste porcentual masivo. |
-| P-12 | Asignación y simultaneidad de cajas independientes, operación desde varias PC y cambio de sucursal con caja abierta. |
-| P-13 | Arqueo físico, diferencias y reglas de cierre y reapertura. |
-| P-14 | Aprobación previa, obligatoriedad de ticket físico, entrega al administrador y reglas específicas según el estado de la mercadería. |
-| P-15 | Definir leyenda, formato y medio de entrega del comprobante interno. Impresora y ancho, impresión con diálogo o automática si procede. |
 | P-16 | Firmas, numeración, diferencias, recepción en tránsito y procedimiento manual de traslados hasta incorporar transferencias. |
 | P-17 | Si se solicita offline, definir identificación, reservas, sincronización, conflictos, idempotencia, conciliación y pagos no acreditados. |
 | P-18 | Criterios de aceptación de la demostración y condiciones operativas para una eventual salida comercial. El alcance definido en D-01 está aprobado. |

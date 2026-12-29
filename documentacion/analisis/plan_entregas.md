@@ -29,7 +29,7 @@ Trabajo previsto tras la autorización de cada cambio. El cierre documental da o
 | Base segura | P-04 y P-23. Entorno aislado y después compatibilidad del runtime. Resolver identidad, sesiones, permisos y modelo de sedes antes de sus contratos dependientes. |
 | Cambio de esquema | Reconciliar `_migraciones`, verificar restauración, definir línea base y obtener autorización explícita. |
 | Catálogo e inventario | P-08 a P-11. Lotes físicos, costo de referencia, códigos, conversiones, filtros y aprobación de precios. |
-| Ventas y caja | P-12 a P-15. Asignación, arqueo, cambio de sede, reintegros, estado de mercadería y comprobante interno. Precisar descuentos de venta frente a promociones posteriores. |
+| Ventas y caja | Reglas P-12 a P-15 ratificadas en [acuerdos de alcance](acuerdos_alcance.md#reglas-ratificadas-de-ventas-y-caja). Queda validar la impresión del comprobante con hardware real y redactar el procedimiento manual de contingencia. |
 | Demostración | P-03, P-05, P-06, P-07 y P-18. Capacidad, recuperación, túnel, contingencia y criterios de aceptación. P-19 aplica si se aprueba la cotización informativa. |
 
 La ruta crítica pasa por los contratos de seguridad, identidad, catálogo y stock, ventas y caja e integración. Reservar margen para pruebas y feriados y acordar disponibilidad de desarrollador, revisor y personal para carga piloto. La carga del catálogo completo es un trabajo operativo del cliente. Los demás límites están en [acuerdos de alcance](acuerdos_alcance.md#exclusiones-del-mvp).

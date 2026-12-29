@@ -17,6 +17,6 @@ El MVP es un corte integrado de los incrementos. Los incrementos organizan el tr
 3. Confirmar cantidad y precio vigente, y asignar el lote real antes de descontar stock.
 4. Confirmar el cobro con los medios elegidos. El servidor coordina venta, salida de inventario, pagos y caja en una transacción. El comprobante interno queda vinculado a la venta.
 5. Revisar el historial. Una anulación o devolución autorizada conserva el registro original y agrega las reversiones vinculadas.
-6. Conciliar por medio de pago y cerrar la caja manualmente con permiso. Consultar la actividad por sucursal.
+6. Arqueo manual por medio de pago, con motivo si existe diferencia. Cerrar la caja manualmente con permiso; una caja cerrada no se reabre. Consultar la actividad por sucursal.
 
-El procedimiento manual de contingencia forma parte del corte. HU-33 y HU-34 conservan alcance pendiente. Los detalles de lotes, fracciones, reintegros y medio del comprobante interno deben validarse antes de sus módulos.
+El procedimiento manual de contingencia forma parte del corte: ante una interrupción se registra manualmente y se concilia con autorización posterior sin duplicidades, sin venta offline. HU-33 y HU-34 conservan alcance pendiente. Las reglas de lotes, fracciones, cajas, reintegros y comprobante interno están ratificadas; quedan pendientes su implementación y la validación de la impresión con hardware real.

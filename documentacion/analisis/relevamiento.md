@@ -78,13 +78,13 @@ El consumidor final puede comprar sin ficha previa de cliente. La venta queda re
 Efectivo, transferencia, tarjeta y pagos combinados. Se registra el importe de cada medio y se identifica la caja, la sucursal y la persona responsable del cobro.
 
 **03.05 ¿Se permitirán cambios y devoluciones?** — CONFIRMADO.
-El MVP incluye anulaciones y devoluciones totales y parciales con permiso y referencia a la venta original. Se conserva el historial y se registran las reversiones correspondientes.
+El MVP incluye anulaciones y devoluciones totales y parciales autorizadas antes de ejecutarse, con permiso y referencia a la venta original. No se exige ticket físico si la operación puede identificarse. Se conserva el historial y se registran reversiones atómicas y trazables, impidiendo devoluciones o reintegros duplicados. El reintegro se realiza por los medios originales, sin operaciones bancarias automáticas.
 
 **03.06 ¿Cómo se controlarán las anulaciones y devoluciones?** — CONFIRMADO.
-Se registra quién solicita y quién autoriza, el motivo y la operación original. Se controlan las cantidades ya devueltas, los reintegros duplicados y el estado de la mercadería antes de reingresar stock. Al confirmar la operación, caja, inventario y ventas se actualizan de forma atómica, íntegra y trazable. El circuito de aprobación y la exigencia de ticket físico quedan por definir.
+Se registra quién solicita, quién autoriza, el motivo, la fecha de autorización previa a la ejecución y la operación original. Se controlan las cantidades ya devueltas, los reintegros duplicados, el costo histórico y el lote original. Solo reingresa al stock vendible el artículo apto e identificado; el resto queda en cuarentena o descarte con motivo registrado. La distribución de descuentos y recargos entre renglones es determinista. Al confirmar la operación, caja, inventario y ventas se actualizan de forma atómica, íntegra y trazable.
 
 **03.07 ¿Cuándo se incorporarán las promociones?** — FUERA DEL MVP.
-Se evaluarán después del MVP. Quedan por definir sus tipos, vigencias y reglas de aplicación.
+Se evaluarán después del MVP. Quedan por definir sus tipos, vigencias y reglas de aplicación. Los descuentos y recargos simples sobre el total ya están definidos: son porcentuales o fijos, no se acumulan y exigen `ventas.ajustar_total`.
 
 **03.08 ¿Qué registra la venta sobre los lotes?** — CONFIRMADO.
 Cada venta registra los lotes afectados, las cantidades por lote, sus costos históricos y los precios aplicados. Se vende al precio vigente con independencia del costo del lote. El modelo de datos deberá resolver la identificación física y la selección de lotes sin imponer FIFO ni costo promedio.
@@ -93,13 +93,13 @@ Cada venta registra los lotes afectados, las cantidades por lote, sus costos his
 ## 04. Cajas, cobros, finanzas y clientes
 
 **04.01 ¿Cómo se organizan las cajas?** — CONFIRMADO.
-Cada sucursal admite varias cajas independientes. Los operadores autorizados pueden usarlas desde un equipo habilitado. Toda operación de caja identifica la caja, la sucursal y la persona responsable.
+Cada sucursal admite varias cajas independientes y cada caja admite varios puestos autorizados operando sobre la misma sesión. Los operadores autorizados pueden usarlas desde un equipo habilitado. Toda operación de caja identifica la caja, la sucursal y la persona responsable; cada movimiento conserva su actor.
 
 **04.02 ¿Puede vender una persona y cobrar otra?** — CONFIRMADO.
 Sí. Cada acción se atribuye a quien la realizó, aunque vendedor y cobrador sean personas distintas. Un vendedor puede cobrar cuando tiene el permiso correspondiente.
 
 **04.03 ¿Cómo se abre y se cierra caja?** — CONFIRMADO.
-La apertura y el cierre son manuales y se controlan por permisos. El cierre registra el monto declarado y su responsable. Queda por definir el arqueo, el tratamiento de diferencias y reaperturas y cómo se opera si se cambia de sucursal con la caja abierta.
+La apertura, los ingresos, los egresos, el arqueo por medio y el cierre son manuales y se controlan por permisos. Cada caja tiene una sola apertura vigente. El arqueo registra monto esperado, monto declarado, diferencia, motivo cuando existe diferencia, actor y fecha. El cierre registra el monto declarado y su responsable. Una caja cerrada no se reabre. No se permite cambiar de sucursal si el usuario tiene una operación pendiente o es responsable de una caja abierta.
 
 **04.04 ¿Qué datos muestra la caja?** — CONFIRMADO.
 Cobros del día, medios de pago utilizados, movimientos de ingreso/egreso y acción de cierre manual.
@@ -117,10 +117,10 @@ La gestión de saldos, pagos parciales y vencimientos requiere un acuerdo de alc
 No existe un sistema fiscal propio: los recibos físicos se entregan al contador, quien emite las facturas.
 
 **05.04 ¿Qué comprobante recibe el comprador?** — CONFIRMADO.
-El MVP incluye un comprobante interno de venta vinculado a la operación y a sus importes originales. Puede consultarse nuevamente sin duplicar la venta. Formato, leyenda y medio de entrega se validarán en P-15. Los antecedentes fuera del alcance se conservan en la [trazabilidad de exclusiones](requerimientos.md#trazabilidad-de-exclusiones).
+El MVP incluye un comprobante interno no fiscal con identificador único derivado de la venta inmutable y datos históricos de la operación. Puede consultarse o reimprimirse sin duplicar ventas, cobros ni movimientos. No se implementa ARCA ni facturación electrónica; los antecedentes fuera del alcance se conservan en la [trazabilidad de exclusiones](requerimientos.md#trazabilidad-de-exclusiones).
 
-**05.08 ¿Se imprimirá el comprobante interno?** — PENDIENTE.
-Si se aprueba la impresión, validar con hardware real el modelo, ancho de 58 u 80 mm y modo de entrega mediante diálogo o impresión directa. Ver P-15.
+**05.08 ¿Se imprimirá el comprobante interno?** — CONFIRMADO.
+La impresión se realiza desde el navegador con ancho configurable de 58 u 80 mm. El diseño y la impresión deben validarse con hardware real.
 
 **05.10 ¿Cómo se adjuntan comprobantes de compras y pagos?** — CONFIRMADO.
 Se admiten imágenes opcionales comprimidas, vinculadas a la compra o al pago y con acceso restringido. Se consultan desde la auditoría avanzada. Adjuntar una imagen por sí solo no confirma la acreditación de un pago.
@@ -184,10 +184,10 @@ Publicación actual documentada mediante Cloudflare Tunnel temporal. Se conserva
 
 
 **08.03 ¿De qué depende la disponibilidad?** — CONFIRMADO.
-La operación depende del servidor, la electricidad y la conectividad. Queda por definir el procedimiento manual de contingencia y de registro al recuperar el servicio.
+La operación depende del servidor, la electricidad y la conectividad. Ante una interrupción se registra manualmente la operación y se concilia después con autorización, evitando duplicidades. Queda por redactar el procedimiento manual de contingencia y los responsables.
 
 **08.04 ¿El MVP incluirá operaciones sin Internet?** — FUERA DEL MVP.
-El modo offline se evaluará después del MVP si el cliente lo solicita.
+No se admite venta offline del sistema. El modo offline se evaluará después del MVP si el cliente lo solicita.
 
 **08.05 ¿Qué se evaluaría si se solicita el modo offline?** — CONDICIONAL.
 Registro local de ventas y cobros, sincronización sin duplicaciones, revisión de conflictos de stock y conciliación posterior de caja.

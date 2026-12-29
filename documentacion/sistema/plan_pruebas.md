@@ -51,20 +51,22 @@ El 25/12/2026 se agregó la prueba del procesador alternativo: muestras estátic
 
 ## Ventas y caja
 
+Las reglas de ventas y caja están ratificadas en [acuerdos de alcance](../analisis/acuerdos_alcance.md#reglas-ratificadas-de-ventas-y-caja). El 28/12/2026 las pruebas SQL sobre la migración 007 aprobaron descuentos y recargos simples con fórmulas exactas, devoluciones con autorización previa y reintegros por el pago original, reingreso único de lotes aptos con motivo obligatorio fuera de stock vendible, arqueos por medio, bloqueo de cambio de sucursal con caja abierta e inmutabilidad de las diez tablas históricas. La suite completa del servidor aprobó 136 pruebas en MariaDB 10.4.32 aislada. [Evidencia de ventas y caja](base_datos.md#instalación-y-actualización-de-ventas-y-caja).
+
 | Caso | Preparación y acción | Resultado esperado |
 | --- | --- | --- |
-| SED-02 | Cambiar sede con carrito/caja incompatible | Mantener las operaciones aisladas por sucursal y aplicar la política de cambio de sede aprobada. |
+| SED-02 | Cambiar sede con carrito, operación pendiente o caja abierta propia | Mantener las operaciones aisladas por sucursal. Bloquear el cambio si el usuario tiene una operación pendiente o es responsable de una caja abierta; permitir el cambio al cerrar la caja. |
 | INV-02 | Dos usuarios compran última unidad al mismo tiempo | Una confirma, otra recibe conflicto. Stock nunca negativo |
 | INV-03 | Dos lotes $100 y $150, precio vigente $300 | Salida de lote seleccionado conserva costo real. Venta $300. Histórico intacto |
 | VEN-01 | Carrito abierto. Escanear en modal consulta | Carrito idéntico antes/después. Modo venta restaurado |
-| VEN-02 | Pago mixto, descuento autorizado, reintento | Total de pagos exacto. No duplica venta ni caja |
+| VEN-02 | Pago mixto, descuento o recargo simple autorizado, reintento | Total y fórmula exactos; sin acumulación. Exige `ventas.ajustar_total`. No duplica venta ni caja |
 | VEN-03 | Forzar error tras descontar lote, antes de guardar pago | Rollback de todos los cambios. No confirma venta |
-| CAJ-01 | Dos cajas en misma sede. Cerrar una mientras intenta cobrar | Caja identificada. Otra no afectada. Cierre y cobro no se intercalan |
-| CAJ-02 | Apertura, ingreso/egreso, arqueo con diferencia y doble cierre | Conciliación por medio, motivo y responsable. No duplica cierre |
-| DEV-01 | Venta de 5, devolver 2 y luego intentar 4 | Segundo exceso rechazado. Saldo original e importe preservados |
-| DEV-02 | Repetir devolución. Producto dañado. Fallo de caja | Sin doble reintegro. El efecto sobre el stock vendible aplica la regla de reingreso acordada. Una falla revierte toda la operación. |
-| CAJ-03 | Vendedor distinto del cobrador, pago combinado | Ambos identificados, medios exactos y caja de sede válida, RF-VEN-05/06 |
-| DEV-03 | Solicitar, autorizar y ejecutar devolución parcial/total | Identidades y motivo registrados, cantidades e importe original preservados, RF-VEN-07/08 |
+| CAJ-01 | Dos cajas en misma sede y varios puestos autorizados. Cerrar una mientras intenta cobrar | Caja identificada y cada movimiento conserva su actor. Otra caja no afectada. Cierre y cobro no se intercalan |
+| CAJ-02 | Apertura, ingreso/egreso, arqueo por medio con diferencia y doble cierre | Conciliación por medio, motivo obligatorio si hay diferencia y responsable. Una caja cerrada no se reabre. No duplica cierre |
+| DEV-01 | Venta de 5, devolver 2 y luego intentar 4 | Segundo exceso rechazado. Saldo original e importe preservados y distribución determinista de descuentos y recargos |
+| DEV-02 | Repetir devolución. Producto dañado o no identificado. Fallo de caja | Sin doble reintegro. Solo reingresa al stock vendible el artículo apto e identificado; el resto queda fuera con motivo. Una falla revierte toda la operación. |
+| CAJ-03 | Vendedor distinto del cobrador, pago combinado | Ambos identificados, medios exactos, autorización de cobro independiente y caja de sede válida, RF-VEN-05/06 |
+| DEV-03 | Solicitar, autorizar y ejecutar devolución parcial/total | Autorización previa a la ejecución, identidades y motivo registrados, cantidades e importe original preservados. Sin ticket físico obligatorio. Reintegro por los medios originales sin operaciones bancarias automáticas. |
 
 ## Integración
 
@@ -73,12 +75,12 @@ El 25/12/2026 se agregó la prueba del procesador alternativo: muestras estátic
 | AUD-01 | Cambiar precio, permiso, registrar compra/venta/devolución | Actividad reproducible por actor/sede/fecha. Resumen concilia |
 | ADJ-01 | Subir archivo inválido/grande, consultar imagen ajena | Rechazo validado. Sin acceso cruzado. Imagen privada válida. La API cubre carga, límites, procesamiento, autorización y descarga; la interfaz de compras y la vista de auditoría avanzada quedan pendientes. |
 | RES-01 | Restaurar copia de prueba en instancia aislada | Conteos e integridad verificados. Servicio funcional. Tiempo registrado |
-| DIS-01 | Lector USB, PC y celular. Comprobante interno. Impresión y cámara solo si se aprueba el medio/hardware. | Escaneo y flujo en PC y celular correctos. Comprobante interno legible. Impresión y cámara solo si se aprueba su alcance y se prueba el hardware. |
-| FAL-01 | Caída de Internet/BD, timeout, reinicio | Sin confirmación falsa. Recuperar y consultar estado. Sin offline automático. Ejecutar protocolo manual y conciliar |
+| DIS-01 | Lector USB, PC y celular. Comprobante interno. Impresión desde navegador con ancho de 58 u 80 mm y cámara solo si se aprueba. | Escaneo y flujo en PC y celular correctos. Comprobante interno no fiscal legible. Impresión desde navegador con ancho configurable validada en hardware real. Cámara solo si se aprueba su alcance y se prueba el hardware. |
+| FAL-01 | Caída de Internet/BD, timeout, reinicio | Sin confirmación falsa. Recuperar y consultar estado. Sin venta offline del sistema. Registrar manualmente y conciliar con autorización posterior sin duplicidades |
 | REN-01 | 20.000+ variantes, 14 sesiones, tráfico de lectura y venta | Medir p95, errores, CPU/RAM/disco. Integridad intacta |
-| CMP-01 | Confirmar venta de prueba y consultar el comprobante interno | Importes y referencias coinciden con la venta. Consultarlo nuevamente no duplica operaciones y la presentación identifica el documento como interno. |
+| CMP-01 | Confirmar venta de prueba, consultar y reimprimir el comprobante interno | Importes, referencias e identificador único coinciden con la venta histórica. Se identifica inequívocamente como interno no fiscal. Consultarlo o reimprimirlo no duplica ventas, cobros ni movimientos. Impresión desde navegador con ancho configurable de 58 u 80 mm. |
 | REP-01 | Comparar panel, reportes y auditoría simple/avanzada | Totales concilian y filtros de sede/permiso se aplican, RF-DAS-01–03, RF-USR-08/09 |
-| CON-01 | Simular caída, aplicar protocolo manual y restablecer | Conciliar sin doble registro, RF-OFF-01, RNF-12 |
+| CON-01 | Simular caída, aplicar protocolo manual y restablecer | Registrar manualmente y conciliar con autorización posterior sin doble registro ni venta offline, RF-OFF-01, RNF-12 |
 | POR-01 | Recuperar instalación en entorno separado | Aplicación, configuración, archivos y datos operativos, RNF-03/06 |
 
 ## Posterior o condicionado
