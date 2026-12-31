@@ -53,9 +53,8 @@ fi
 if [ -n "$COMMIT_PREVIO" ]; then
   git -C "$REPO" cat-file -e "${COMMIT_PREVIO}^{commit}" 2>/dev/null \
     || error "El commit activo $COMMIT_PREVIO no está en el repositorio; no se pueden comprobar migraciones"
-  if [ -n "$(git -C "$REPO" diff --name-only "$COMMIT_PREVIO" "$COMMIT" -- database/migraciones)" ]; then
-    error "La revisión incorpora migraciones; detener y aplicar el procedimiento autorizado de base de datos"
-  fi
+  node "$DIR_SCRIPT/verificar-migraciones.mjs" \
+    --solo-cambios --repo "$REPO" --anterior "$COMMIT_PREVIO" --actual "$COMMIT"
 fi
 
 FECHA="$(date -u +%Y%m%d%H%M%S)"
@@ -74,8 +73,17 @@ git -C "$REPO" archive --format=tar "$COMMIT" | tar -xf - -C "$STAGING" \
 (
   cd "$STAGING"
   npm ci --include=dev --no-audit --no-fund
+) || error "Falló la instalación de dependencias; la versión activa no fue modificada"
+
+node "$DIR_SCRIPT/verificar-migraciones.mjs" \
+  --repo "$REPO" --anterior "$COMMIT_PREVIO" --actual "$COMMIT" \
+  --entorno "$ENTORNO" --paquete "$STAGING/package.json" \
+  || error "No se pudo verificar el estado de las migraciones en MariaDB; la versión activa no fue modificada"
+
+(
+  cd "$STAGING"
   npm run compilar
-) || error "Falló la instalación o compilación; la versión activa no fue modificada"
+) || error "Falló la compilación; la versión activa no fue modificada"
 
 [ -f "$STAGING/aplicacion/servidor/dist/inicio-servidor.js" ] \
   || error "La compilación no generó el servidor"
