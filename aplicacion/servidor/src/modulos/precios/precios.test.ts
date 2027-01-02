@@ -217,7 +217,7 @@ describe.runIf(Boolean(binarios))('precios, sugerencias y ajustes masivos con Ma
     expect(altaGeneral.statusCode).toBe(200);
     expect(altaGeneral.json()).toMatchObject({
       varianteId: variante1, precio: '100.0000', margenObjetivo: '30.0000', version: '1',
-      actualizadoEn: expect.stringMatching(/^2026-\d{2}-\d{2}T/),
+      actualizadoEn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
     expect(await precioGeneral(variante1)).toMatchObject({ precio: '100.0000', margen: '30.0000', version: '1' });
     const [historialAlta] = await prueba.db.query<{

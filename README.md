@@ -33,7 +33,7 @@ El MVP `0.0.1` incluye comprobantes internos de venta y tiene presentación prev
 - [Inventario por sucursal, ajustes y conteos iniciales](documentacion/sistema/inventario.md)
 - [Precios, márgenes y ajustes masivos](documentacion/sistema/precios.md)
 - [Cajas y sesiones de caja](documentacion/sistema/cajas.md)
-- [Ventas: consulta operativa y cálculo previo](documentacion/sistema/ventas.md)
+- [Ventas: consulta, cálculo previo y confirmación](documentacion/sistema/ventas.md)
 - [Interfaz administrativa](documentacion/sistema/interfaz.md)
 - [Estructura técnica](documentacion/sistema/estructura.md)
 - [Infraestructura y conexiones](documentacion/sistema/infraestructura.md)
@@ -45,7 +45,7 @@ Las reglas de trabajo y el plan de entregas guían el desarrollo. Registrar cada
 
 ## Base técnica local (Node.js + Fastify + React)
 
-El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, permisos, sucursales, configuración, proveedores e historial de ingresos, compras con adjuntos privados, inventario con existencias, lotes, movimientos, stock mínimo, ajustes y conteos iniciales, y cajas con sesiones, movimientos manuales, resumen por medio, arqueos y cierre. La API incorpora además precios generales y locales, historial, sugerencias por margen y ajustes masivos con vista previa, y la preparación de ventas con consulta operativa de artículos y cálculo previo valorizado. La confirmación de ventas, los cobros, las devoluciones y los comprobantes quedan pendientes, al igual que las pantallas de productos, precios, ventas y comprobantes. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md) · [Compras, lotes y adjuntos](documentacion/sistema/compras.md) · [Inventario y conteos](documentacion/sistema/inventario.md) · [Precios y ajustes masivos](documentacion/sistema/precios.md) · [Cajas y sesiones](documentacion/sistema/cajas.md) · [Ventas y cálculo previo](documentacion/sistema/ventas.md).
+El monolito modular vive en `aplicacion/servidor` y `aplicacion/interfaz`. Usa npm workspaces y un lockfile reproducible. La interfaz administrativa cubre acceso, cuentas, perfiles, permisos, sucursales, configuración, proveedores e historial de ingresos, compras con adjuntos privados, inventario con existencias, lotes, movimientos, stock mínimo, ajustes y conteos iniciales, y cajas con sesiones, movimientos manuales, resumen por medio, arqueos y cierre. La API incorpora además precios generales y locales, historial, sugerencias por margen y ajustes masivos con vista previa, y ventas con consulta operativa de artículos, cálculo previo valorizado, confirmación transaccional idempotente, pagos y movimientos de caja vinculados. Las devoluciones, los comprobantes y las pantallas de productos, precios, ventas y comprobantes quedan pendientes. [Uso y pruebas de la interfaz](documentacion/sistema/interfaz.md) · [Compras, lotes y adjuntos](documentacion/sistema/compras.md) · [Inventario y conteos](documentacion/sistema/inventario.md) · [Precios y ajustes masivos](documentacion/sistema/precios.md) · [Cajas y sesiones](documentacion/sistema/cajas.md) · [Ventas, cálculo previo y confirmación](documentacion/sistema/ventas.md).
 
 ### Requisitos
 

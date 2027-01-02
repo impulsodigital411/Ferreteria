@@ -163,24 +163,30 @@ async function consultarPresentaciones(consultar: Consultar, sucursalId: string,
   return mapa;
 }
 
-async function consultarLotes(consultar: Consultar, sucursalId: string, ids: readonly string[]) {
+async function consultarLotes(
+  consultar: Consultar, sucursalId: string, ids: readonly string[], bloquear = false,
+) {
   const filas = await consultar<FilaLote[]>(`
     SELECT CAST(l.id AS CHAR) AS id, l.codigo, l.ubicacion, CAST(l.variante_id AS CHAR) AS varianteId,
       l.escala, CAST(l.saldo AS CHAR) AS saldo, CAST(d.costo_unitario_base AS CHAR) AS costoUnitarioBase
     FROM lotes AS l
     JOIN detalle_compra AS d ON d.id = l.detalle_compra_id AND d.sucursal_id = l.sucursal_id
       AND d.variante_id = l.variante_id AND d.escala = l.escala
-    WHERE l.sucursal_id = CAST(? AS UNSIGNED) AND l.id IN (${marcas(ids.length)})`, [sucursalId, ...ids]);
+    WHERE l.sucursal_id = CAST(? AS UNSIGNED) AND l.id IN (${marcas(ids.length)})
+    ORDER BY l.id${bloquear ? ' FOR UPDATE' : ''}`, [sucursalId, ...ids]);
   const mapa = new Map(filas.map(fila => [fila.id, fila]));
   if (ids.some(id => !mapa.has(id))) throw new ErrorHttp(404);
   return mapa;
 }
 
-async function consultarExistencias(consultar: Consultar, sucursalId: string, varianteIds: readonly string[]) {
+async function consultarExistencias(
+  consultar: Consultar, sucursalId: string, varianteIds: readonly string[], bloquear = false,
+) {
   const filas = await consultar<{ varianteId: string; saldo: string }[]>(`
     SELECT CAST(variante_id AS CHAR) AS varianteId, CAST(saldo AS CHAR) AS saldo
     FROM existencias
-    WHERE sucursal_id = CAST(? AS UNSIGNED) AND variante_id IN (${marcas(varianteIds.length)})`,
+    WHERE sucursal_id = CAST(? AS UNSIGNED) AND variante_id IN (${marcas(varianteIds.length)})
+    ORDER BY variante_id${bloquear ? ' FOR UPDATE' : ''}`,
   [sucursalId, ...varianteIds]);
   return new Map(filas.map(fila => [fila.varianteId, leerDecimal(fila.saldo, 4, true)]));
 }
@@ -212,14 +218,15 @@ function distribuirImporte(importe: bigint, importesBrutos: readonly bigint[]) {
 }
 
 export async function calcularVenta(
-  consultar: Consultar, sucursalId: string, solicitud: SolicitudCalculoVenta,
+  consultar: Consultar, sucursalId: string, solicitud: SolicitudCalculoVenta, bloquear = false,
 ): Promise<CalculoVenta> {
   const presentaciones = await consultarPresentaciones(
     consultar, sucursalId, [...new Set(solicitud.lineas.map(linea => linea.presentacionId))]);
-  const lotes = await consultarLotes(
-    consultar, sucursalId, [...new Set(solicitud.lineas.flatMap(linea => linea.lotes.map(lote => lote.loteId)))]);
   const varianteIds = [...new Set([...presentaciones.values()].map(fila => fila.varianteId))];
-  const existencias = await consultarExistencias(consultar, sucursalId, varianteIds);
+  const existencias = await consultarExistencias(consultar, sucursalId, varianteIds, bloquear);
+  const lotes = await consultarLotes(
+    consultar, sucursalId,
+    [...new Set(solicitud.lineas.flatMap(linea => linea.lotes.map(lote => lote.loteId)))], bloquear);
   const lotesUtilizados = new Map<string, bigint>();
   const basePorVariante = new Map<string, bigint>();
 

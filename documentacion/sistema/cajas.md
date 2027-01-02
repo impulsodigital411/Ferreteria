@@ -1,6 +1,6 @@
 # Cajas y sesiones de caja
 
-`aplicacion/servidor/src/modulos/cajas/` implementa la administración de cajas, las sesiones de caja, los movimientos manuales, el resumen por medio, los arqueos y el cierre inmutable. `aplicacion/interfaz/src/modulos/cajas/` provee la interfaz administrativa correspondiente. Usa las tablas de caja y movimientos de la migración [007](base_datos.md#actualización-incremental), el motor de [permisos](permisos.md), la [auditoría transaccional](auditoria.md) y la aritmética exacta de `infraestructura/decimales.ts`. No incluye ventas, pagos, devoluciones ni impresión de comprobantes.
+`aplicacion/servidor/src/modulos/cajas/` implementa la administración de cajas, las sesiones de caja, los movimientos manuales, el resumen por medio, los arqueos y el cierre inmutable. `aplicacion/interfaz/src/modulos/cajas/` provee la interfaz administrativa correspondiente. Usa las tablas de caja y movimientos de la migración [007](base_datos.md#actualización-incremental), el motor de [permisos](permisos.md), la [auditoría transaccional](auditoria.md) y la aritmética exacta de `infraestructura/decimales.ts`. El módulo de cajas no contiene ventas ni devoluciones; expone el contrato transaccional que consume la confirmación de ventas. Tampoco incluye impresión de comprobantes.
 
 ## Ubicación y responsabilidades
 
@@ -35,7 +35,7 @@ Todas las rutas requieren sesión vigente, sucursal activa y `X-Proteccion-CSRF:
 | `POST /api/v1/cajas/:cajaId/sesiones/:id/arqueos` | `caja.cerrar` | `medio`, `montoDeclarado`, `motivo` opcional y clave idempotente | 201 con el arqueo. |
 | `POST /api/v1/cajas/:cajaId/sesiones/:id/cierre` | `caja.cerrar` | `montoDeclarado` y clave idempotente | 200 con la sesión cerrada. |
 
-La lectura de caja se permite con `configuraciones.editar` o con alguna de `caja.cobrar`, `caja.abrir`, `caja.cerrar` y `caja.registrar_movimiento`. La administración de cajas usa `configuraciones.editar` en lugar de una clave nueva; no se agregaron permisos al catálogo. `GET /api/v1/acceso/contexto` expone `cajas` (cualquiera de las claves de lectura), `cajasAdministrar` (`configuraciones.editar`), `cajaAbrir`, `cajaRegistrarMovimiento` y `cajaCerrar`, todas con la sede activa. `caja.cobrar` habilita la lectura, pero el cobro se implementará con el contrato reutilizable de movimientos vinculados.
+La lectura de caja se permite con `configuraciones.editar` o con alguna de `caja.cobrar`, `caja.abrir`, `caja.cerrar` y `caja.registrar_movimiento`. La administración de cajas usa `configuraciones.editar` en lugar de una clave nueva; no se agregaron permisos al catálogo. `GET /api/v1/acceso/contexto` expone `cajas` (cualquiera de las claves de lectura), `cajasAdministrar` (`configuraciones.editar`), `cajaAbrir`, `cajaRegistrarMovimiento` y `cajaCerrar`, todas con la sede activa. `caja.cobrar` habilita la lectura y es exigido por la confirmación de ventas, que registra cada cobro como movimiento vinculado.
 
 ## Interfaz administrativa
 
@@ -115,14 +115,14 @@ Las operaciones idempotentes son `caja_abrir`, `caja_movimiento`, `caja_arqueo` 
 
 La apertura bloquea la fila de la caja; los movimientos, arqueos y cierres bloquean la sesión. La unicidad de sesión abierta y de arqueo por medio en la base respalda las comprobaciones del servicio. Cualquier fallo, incluida la auditoría, revierte la operación completa.
 
-## Contrato reutilizable para ventas y devoluciones
+## Contrato transaccional reutilizable
 
-`modulos/cajas/cajas.ts` exporta dos funciones para que los futuros módulos de ventas y devoluciones registren movimientos en su misma transacción:
+`modulos/cajas/cajas.ts` exporta dos funciones para que los módulos de ventas y devoluciones registren movimientos en su misma transacción:
 
 - `bloquearSesionCajaAbierta(consultar, { sucursalId, sesionCajaId, cajaId? })` exige una transacción activa, bloquea la sesión de la sucursal y opcionalmente de la caja, y devuelve su ID, caja, sucursal, autor de apertura, fondo inicial exacto y fecha de apertura. Devuelve 404 si no existe en la sucursal y 409 si está cerrada.
 - `registrarMovimientoCajaVinculado(consultar, datos)` exige una transacción activa, valida sucursal, importe positivo, identificadores y el vínculo `origen: 'venta'` con `pagoId` o `origen: 'devolucion'` con `reintegroId`. Bloquea la sesión abierta, deriva `ingreso` para ventas y `egreso` para devoluciones, inserta el movimiento con el vínculo correspondiente y registra `caja.cobrar` o `ventas.devolver` con entidad `movimiento_caja`, sin importes ni motivos. Devuelve `{ movimientoId }`.
 
-Estas funciones no crean ventas, pagos ni devoluciones y no están expuestas como rutas HTTP. El futuro servicio de ventas deberá confirmar en una sola transacción la venta, sus pagos, el movimiento vinculado y la auditoría; el de devoluciones hará lo equivalente con reintegros y movimientos de stock.
+Estas funciones no se exponen como rutas HTTP propias. `modulos/ventas/confirmacion.ts` consume ambas dentro de su transacción de confirmación: bloquea la sesión de la sucursal activa, registra cada pago y su movimiento de caja vinculado, y conserva la auditoría de cobro. Las devoluciones podrán usar el mismo contrato cuando se implementen.
 
 ## Errores y pruebas
 
@@ -142,9 +142,13 @@ El 29/12/2026 se incorporó la interfaz de cajas. `npm run compilar` aprobó amb
 
 Ese mismo día, la ejecución focalizada de Playwright en `aplicacion/interfaz/pruebas-extremo-a-extremo/cajas.spec.ts` aprobó 3 recorridos en Chromium con Fastify real y MariaDB 10.4 aislada, tras validar el historial de migraciones 003–007. El primero creó una caja desde la interfaz, abrió con fondo de 100.00, registró un ingreso de 50.00 en efectivo y un egreso de 20.00 por transferencia, verificó totales, un arqueo de efectivo por 145.00 con diferencia -5.00 y motivo obligatorio, el cierre por 130.00 y la persistencia en base. El segundo comprobó acciones ocultas, detalle de solo lectura y respuestas 403 sin permiso de lectura, apertura u operación, además de la apertura mediante `caja.abrir`. El tercero verificó que una caja y sesión de Centro no se muestran ni son accesibles desde Norte (404). La suite Playwright completa no se volvió a ejecutar en esta validación.
 
+El 01/01/2027 se volvió a ejecutar la suite completa tras corregir la prueba de vigencia de precios y ampliar `hookTimeout` de Vitest a 30 segundos: `npm.cmd run pruebas:servidor` aprobó 145 pruebas en MariaDB 10.4.32 aislada, `npm.cmd run pruebas:interfaz` aprobó 8 y `npm.cmd run compilar` compiló servidor e interfaz. La verificación HTTP de la URL publicada confirmó `/api/v1/salud` y `/api/v1/salud/base-datos` con 200, versión `0.0.03` y commit `afa7548`, mientras `/api/v1/cajas`, `/api/v1/ventas/articulos` y `/api/v1/ventas/calculo-previo` devolvieron 404 `Ruta no encontrada`: el backend desplegado no contiene el módulo de cajas. La inspección de solo lectura de la base compartida confirmó la migración 007 aplicada, las tablas de cajas vacías y las concesiones de perfil para `caja.cobrar` y `ventas.registrar`.
+
+Ese mismo día se incorporó la confirmación transaccional de ventas, que usa `bloquearSesionCajaAbierta` y `registrarMovimientoCajaVinculado` para cada pago. `npm.cmd run pruebas:servidor` aprobó 151 pruebas en MariaDB 10.4.32 aislada, incluidas las diez de `ventas.test.ts`, entre ellas venta con tres medios de pago y movimientos de caja vinculados, reversión total ante fallo de pago y concurrencia por la última unidad. La validación pública de cajas y ventas sigue bloqueada porque el backend desplegado devuelve 404 en esas rutas.
+
 ## Alcance pendiente
 
-- Las rutas, servicios y pantallas de ventas, pagos, devoluciones y comprobantes internos no están implementados; solo existe el contrato reutilizable de movimientos vinculados.
+- La confirmación de ventas, sus pagos y la consulta individual están implementados; faltan las rutas, servicios y pantallas de devoluciones, anulaciones y comprobantes internos, y la interfaz de ventas.
 - La impresión configurable de 58 u 80 mm y la validación en hardware real quedan pendientes.
-- El cambio de sucursal todavía no verifica operaciones pendientes de venta en la misma transacción porque esas operaciones no existen; la protección actual cubre la caja abierta mediante el disparador de `007`.
-- `007_crear_ventas_y_caja.sql` solo se ensayó en instancias aisladas. Su aplicación a la base compartida requiere autorización y el procedimiento de migración documentado.
+- El cambio de sucursal se bloquea si el usuario es responsable de una caja abierta mediante el disparador de `007`; la confirmación de venta exige una sesión abierta de la sucursal y no existen operaciones de venta pendientes separadas del cobro.
+- `007_crear_ventas_y_caja.sql` se aplicó y registró en la base compartida el 31/12/2026, con verificación de 43 tablas, 37 disparadores y 33 permisos; no debe repetirse.
